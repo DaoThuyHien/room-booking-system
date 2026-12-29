@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="RoomReturnDefinitions" targetNamespace="https://uet.example.edu.vn/demo">
+  <bpmn:message id="ReturnReady" name="room-return-ready"/>
+  <bpmn:message id="Inspected" name="room-return-inspected">
+    <bpmn:extensionElements><zeebe:subscription correlationKey="=returnKey"/></bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Confirmed" name="room-return-confirmed">
+    <bpmn:extensionElements><zeebe:subscription correlationKey="=returnKey"/></bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:process id="studenthub-room-return" name="P4 · Trả phòng và hoàn tất" isExecutable="true">
+    <bpmn:startEvent id="Ready" name="Tiếp nhận hồ sơ từ P3">
+      <bpmn:messageEventDefinition messageRef="ReturnReady"/>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Bind" name="Liên kết hồ sơ chờ kiểm tra">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p4.bind" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="WaitInspection" name="Chờ nhân viên kiểm tra và đối chiếu">
+      <bpmn:messageEventDefinition messageRef="Inspected"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="Inspection" name="Đối soát kết quả kiểm tra đã ghi">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p4.inspect" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Abnormal" name="Có vấn đề bất thường?" default="NoAbnormality"/>
+    <bpmn:serviceTask id="FollowUp" name="Đối soát xử lý hoặc chuyển phối hợp">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p4.follow-up" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="WaitConfirmation" name="Chờ nhân viên xác nhận tiếp nhận lại">
+      <bpmn:messageEventDefinition messageRef="Confirmed"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="Complete" name="Lưu kết quả, cập nhật điều kiện bàn giao và hoàn tất">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p4.complete" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Completed" name="Đã hoàn tất trả phòng"/>
+    <bpmn:sequenceFlow id="P401" sourceRef="Ready" targetRef="Bind"/>
+    <bpmn:sequenceFlow id="P402" sourceRef="Bind" targetRef="WaitInspection"/>
+    <bpmn:sequenceFlow id="P403" sourceRef="WaitInspection" targetRef="Inspection"/>
+    <bpmn:sequenceFlow id="P404" sourceRef="Inspection" targetRef="Abnormal"/>
+    <bpmn:sequenceFlow id="HasAbnormality" sourceRef="Abnormal" targetRef="FollowUp">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=returnAbnormal</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="NoAbnormality" sourceRef="Abnormal" targetRef="WaitConfirmation"/>
+    <bpmn:sequenceFlow id="P407" sourceRef="FollowUp" targetRef="WaitConfirmation"/>
+    <bpmn:sequenceFlow id="P408" sourceRef="WaitConfirmation" targetRef="Complete"/>
+    <bpmn:sequenceFlow id="P409" sourceRef="Complete" targetRef="Completed"/>
+  </bpmn:process>
+</bpmn:definitions>

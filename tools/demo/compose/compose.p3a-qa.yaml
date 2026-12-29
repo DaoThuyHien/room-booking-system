@@ -1,0 +1,30 @@
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: studenthub_p3a_qa
+      POSTGRES_PASSWORD: studenthub_local_demo
+    ports: !reset []
+  camunda:
+    ports: !reset []
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.p3a-qa
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/studenthub_p3a_qa
+      SPRING_DATASOURCE_PASSWORD: studenthub_local_demo
+      APP_DEMO: "true"
+      EMAIL_MODE: OUTBOX
+      PUBLIC_URL: http://localhost:${P3A_QA_WEB_PORT:-15203}
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: ""
+      SMTP_ALLOWED_RECIPIENTS: ""
+      CONFIRMATION_DURATION: PT8H
+      DEMO_EMAIL_FAILURE: "false"
+      P3A_QA_CLOCK_OFFSET_SECONDS: ${P3A_QA_CLOCK_OFFSET_SECONDS:-0}
+    ports: !override
+      - "127.0.0.1:${P3A_QA_API_PORT:-18203}:8080"
+  frontend:
+    ports: !override
+      - "127.0.0.1:${P3A_QA_WEB_PORT:-15203}:80"

@@ -1,0 +1,586 @@
+{
+  "availability_body": "\n SELECT CASE\n WHEN NOT r.listed THEN 'Địa điểm thuộc danh mục cũ.'\n WHEN r.catalog_source='CSV' AND needs_loan AND NOT r.loan_authorized\n    THEN 'Địa điểm này chỉ dành cho nhóm học thuật có giảng viên phụ trách.'\n WHEN position('+' in r.name)>0 AND EXISTS (\n    SELECT FROM unnest(r.resource_keys) key\n    WHERE NOT EXISTS (SELECT FROM rooms physical WHERE physical.listed AND physical.resource_keys=ARRAY[key])\n ) THEN 'Cần xác minh các phòng thành phần trước khi đặt địa điểm ghép.'\n WHEN EXISTS (SELECT FROM rooms x WHERE x.resource_keys && r.resource_keys AND x.status='MAINTENANCE')\n    THEN 'Phòng hoặc phòng thành phần đang bảo trì.'\n WHEN EXISTS (SELECT FROM rooms x WHERE x.resource_keys && r.resource_keys AND x.status='LOCKED')\n    THEN 'Phòng hoặc phòng thành phần đang bị khóa.'\n WHEN r.capacity<attendance THEN 'Số người tham dự vượt sức chứa của phòng.'\n WHEN EXISTS (SELECT FROM room_return_safety_blocks b JOIN rooms x ON x.id=b.room_id\n    WHERE x.resource_keys && r.resource_keys AND b.cleared_at IS NULL)\n    THEN 'Phòng chưa đủ điều kiện an toàn sau kiểm tra trả phòng.'\n WHEN EXISTS (SELECT FROM room_use_safety_holds h JOIN rooms x ON x.id=h.room_id\n    WHERE x.resource_keys && r.resource_keys AND h.cleared_at IS NULL)\n    THEN 'Phòng đang có sự cố an toàn, chưa thể sử dụng.'\n WHEN EXISTS (SELECT FROM room_use_returns prior JOIN rooms x ON x.id=prior.room_id\n    WHERE x.resource_keys && r.resource_keys AND prior.actual_end_at>prior.effective_end_at\n      AND prior.effective_end_at<slot_end AND prior.actual_end_at+interval '15 minutes'>slot_start)\n    THEN 'Chưa đủ khoảng đệm 15 phút sau khi kết thúc sử dụng thực tế.'\n WHEN EXISTS (SELECT FROM room_use_safety_holds h JOIN room_use_transfers t ON t.incident_id=h.incident_id\n    JOIN rooms x ON x.id=h.room_id WHERE x.resource_keys && r.resource_keys\n    AND h.cleared_at IS NOT NULL AND t.handed_over_at IS NOT NULL AND h.stopped_at<slot_end\n    AND h.stopped_at+interval '15 minutes'>slot_start)\n    THEN 'Chưa đủ khoảng đệm 15 phút sau khi dừng sử dụng phòng.'\n WHEN EXISTS (SELECT FROM p1_calendar c WHERE c.active AND c.kind='BOOKING'\n    AND c.room_id IN (SELECT id FROM rooms x WHERE x.resource_keys && r.resource_keys)\n    AND (ignore_request IS NULL OR c.request_id IS DISTINCT FROM ignore_request)\n    AND c.start_at<slot_end+interval '15 minutes' AND c.occupied_until>slot_start)\n    THEN 'Trùng lịch mượn phòng hoặc khoảng đệm 15 phút.'\n WHEN EXISTS (SELECT FROM p1_calendar c WHERE c.active AND c.kind<>'BOOKING'\n    AND c.room_id IN (SELECT id FROM rooms x WHERE x.resource_keys && r.resource_keys)\n    AND c.start_at<slot_end+interval '15 minutes' AND c.occupied_until>slot_start)\n    THEN 'Trùng lịch học hoặc khoảng đệm 15 phút.'\n END\n",
+  "calendar": [
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-07T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-07T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-07T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-07T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-07T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-07T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-07T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-07T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-07T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-07T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-08T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-08T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-08T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-08T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-08T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-08T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-08T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-08T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-08T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-08T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-09T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-09T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-09T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-09T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-09T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-09T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-09T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-09T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-09T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-09T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-10T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-10T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-10T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-10T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-10T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-10T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-10T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-10T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-10T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-10T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-11T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-11T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-11T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-11T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-11T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-11T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-11T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-11T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-11T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-11T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-12T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-12T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-12T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-12T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-12T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-12T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-12T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-12T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-12T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-12T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-14T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-14T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-14T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-14T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-14T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-14T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-14T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-14T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-14T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-14T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-15T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-15T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-15T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-15T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-15T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-15T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-15T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-15T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-15T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-15T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-16T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-16T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-16T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-16T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-16T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-16T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-16T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-16T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-16T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-16T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-17T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-17T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-17T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-17T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-17T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-17T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-17T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-17T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-17T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-17T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-18T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-18T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-18T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-18T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-18T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-18T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-18T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-18T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-18T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-18T14:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-19T14:15:00+07:00",
+      "room_id": 1,
+      "start_at": "2026-12-19T12:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-19T11:15:00+07:00",
+      "room_id": 2,
+      "start_at": "2026-12-19T08:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-19T16:15:00+07:00",
+      "room_id": 3,
+      "start_at": "2026-12-19T13:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "BOOKING",
+      "occupied_until": "2026-12-19T10:15:00+07:00",
+      "room_id": 4,
+      "start_at": "2026-12-19T09:00:00+07:00"
+    },
+    {
+      "active": true,
+      "kind": "TEACHING",
+      "occupied_until": "2026-12-19T16:15:00+07:00",
+      "room_id": 5,
+      "start_at": "2026-12-19T14:00:00+07:00"
+    }
+  ],
+  "captured_at": "QA fixture (cùng phiên bản/collation với nguồn QA)",
+  "coverage": [
+    {
+      "first_day": "2026-12-07",
+      "last_day": "2026-12-20"
+    }
+  ],
+  "days": 14,
+  "first_day": "2026-12-07",
+  "holds": [],
+  "late_returns": [],
+  "locale": [
+    "c",
+    "en_US.utf8",
+    "en_US.utf8",
+    null,
+    null,
+    null
+  ],
+  "postgres": "17.12",
+  "postgres_image": "sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8c",
+  "return_blocks": [
+    {
+      "cleared_at": null,
+      "room_id": 7
+    }
+  ],
+  "rooms": [
+    {
+      "building": "A",
+      "capacity": 120,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 1,
+      "id": 1,
+      "listed": true,
+      "loan_authorized": true,
+      "name": "101-A",
+      "resource_keys": [
+        "101-A"
+      ],
+      "status": "AVAILABLE",
+      "timetable_verified": true
+    },
+    {
+      "building": "A",
+      "capacity": 45,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 1,
+      "id": 2,
+      "listed": true,
+      "loan_authorized": true,
+      "name": "102-A",
+      "resource_keys": [
+        "102-A"
+      ],
+      "status": "AVAILABLE",
+      "timetable_verified": true
+    },
+    {
+      "building": "A",
+      "capacity": 45,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 2,
+      "id": 3,
+      "listed": true,
+      "loan_authorized": true,
+      "name": "103-A",
+      "resource_keys": [
+        "103-A"
+      ],
+      "status": "AVAILABLE",
+      "timetable_verified": true
+    },
+    {
+      "building": "B",
+      "capacity": 75,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 1,
+      "id": 4,
+      "listed": true,
+      "loan_authorized": true,
+      "name": "101-B",
+      "resource_keys": [
+        "101-B"
+      ],
+      "status": "AVAILABLE",
+      "timetable_verified": true
+    },
+    {
+      "building": "A",
+      "capacity": 165,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 2,
+      "id": 5,
+      "listed": true,
+      "loan_authorized": false,
+      "name": "104-A",
+      "resource_keys": [
+        "104-A"
+      ],
+      "status": "AVAILABLE",
+      "timetable_verified": true
+    },
+    {
+      "building": "A",
+      "capacity": 260,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 3,
+      "id": 6,
+      "listed": true,
+      "loan_authorized": true,
+      "name": "105-A",
+      "resource_keys": [
+        "105-A"
+      ],
+      "status": "MAINTENANCE",
+      "timetable_verified": true
+    },
+    {
+      "building": "A",
+      "capacity": 100,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 3,
+      "id": 7,
+      "listed": true,
+      "loan_authorized": true,
+      "name": "106-A",
+      "resource_keys": [
+        "106-A"
+      ],
+      "status": "AVAILABLE",
+      "timetable_verified": true
+    },
+    {
+      "building": "A",
+      "capacity": 90,
+      "catalog_source": "CSV",
+      "category": "CLASSROOM",
+      "floor_no": 3,
+      "id": 8,
+      "listed": false,
+      "loan_authorized": true,
+      "name": "107-A",
+      "resource_keys": [
+        "107-A"
+      ],
+      "status": "AVAILABLE",
+      "timetable_verified": true
+    }
+  ],
+  "source_kind": "QA tổng hợp — không phải Windows",
+  "timetable_present": false,
+  "transfers": [],
+  "version": "27"
+}

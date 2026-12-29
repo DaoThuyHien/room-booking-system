@@ -1,0 +1,30 @@
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: studenthub_quick_demo
+      POSTGRES_PASSWORD: studenthub_local_demo
+    ports: !reset []
+  camunda:
+    ports: !reset []
+  backend:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/studenthub_quick_demo
+      SPRING_DATASOURCE_PASSWORD: studenthub_local_demo
+      APP_DEMO: "true"
+      EMAIL_MODE: OUTBOX
+      PUBLIC_URL: http://localhost:15303
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: ""
+      SMTP_ALLOWED_RECIPIENTS: ""
+      DEMO_EMAIL_FAILURE: "false"
+      QUICK_DEMO_ENABLED: "true"
+      QUICK_DEMO_LEAD: ${QUICK_DEMO_LEAD:-PT3M}
+      CONFIRMATION_DURATION: ${QUICK_DEMO_CONFIRMATION:-PT3M}
+      QUICK_DEMO_REVIEW_REMINDER: ${QUICK_DEMO_REVIEW_REMINDER:-PT3M}
+      QUICK_DEMO_REVIEW_DEADLINE: ${QUICK_DEMO_REVIEW_DEADLINE:-PT6M}
+    ports: !override
+      - "127.0.0.1:18303:8080"
+  frontend:
+    ports: !override
+      - "127.0.0.1:15303:80"

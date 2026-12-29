@@ -1,0 +1,49 @@
+.return-record { display: grid; gap: 0.85rem; }
+.return-record > :is(h2, h3, p, dl) { margin: 0; }
+.return-record form { margin-top: 0.5rem; }
+.return-form { display: grid; gap: 0.85rem; justify-items: start; }
+.return-form > .form-grid, .return-form > fieldset { width: 100%; min-width: 0; }
+.return-evidence { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+.return-photo { display: block; max-width: min(100%, 26rem); max-height: 26rem; margin-top: 0.5rem; }
+.return-result { padding-top: 0.6rem; border-top: 1px solid var(--line, #dbe3eb); }
+
+.return-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px dashed #9aafca;
+  border-radius: 8px;
+  background: #f3f7fc;
+}
+.return-upload-files, .return-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.return-upload-files li {
+  display: grid;
+  width: 110px;
+  gap: 4px;
+  font-size: 13px;
+}
+.return-upload-files li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.return-upload-files img, .return-thumbnail img { width: 100px; height: 72px; object-fit: cover; border-radius: 6px; }
+.return-thumbnail { border: 0; background: transparent; padding: 2px; cursor: zoom-in; }
+.return-history { display:grid; gap:20px; min-width:0; }
+.return-history > .illustration-tag { justify-self:start; }
+.return-table { margin-top:16px; }
+.return-table .requests-table { min-width:740px; }
+.return-pages { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; }
+
+.evidence-zoom-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.evidence-zoom-controls output { min-width: 4ch; text-align: center; }
+.evidence-zoom-viewport {
+  display: grid; place-items: center; height: min(60dvh, 560px); overflow: hidden;
+  background: #f4f7fb; border-radius: 8px; touch-action: none; user-select: none;
+}
+.evidence-zoom-viewport[data-zoomed="true"] { cursor: grab; }
+.evidence-zoom-viewport[data-zoomed="true"]:active { cursor: grabbing; }
+.evidence-zoom-viewport img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; pointer-events: none; }

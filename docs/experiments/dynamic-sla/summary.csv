@@ -1,0 +1,3 @@
+﻿version,commit,scenarios,warned,transferred,transferred_under_30min,pct_under_30min_of_transferred,pct_under_30min_of_scenarios,transferred_no_work_time,transferred_eligible,registration_blocked,confirmation_expired,transfer_blocked,review_expired,approved,approval_pct_of_scenarios
+V26,d87d77064050c3df6f6cc2a01ae3628f78c28f3b,1000,0,756,214,28.306878306878307,21.4,130,542,0,244,0,541,215,21.5
+V27,4838917b249d9e1bb2340daf2c4667831d49d7db,1000,313,601,0,0.0,0.0,0,601,119,257,23,231,370,37.0

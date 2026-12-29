@@ -1,0 +1,11 @@
+{
+  "name": "studenthub-p1-browser-checks",
+  "private": true,
+  "scripts": {
+    "test": "node browser/ui_p1.cjs",
+    "test:booking-picker": "node browser/booking_picker.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

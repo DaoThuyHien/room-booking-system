@@ -1,0 +1,11 @@
+.representative-fields .segmented { width: fit-content; max-width: 100%; flex-wrap: wrap; margin-bottom: 1rem; }
+.representative-fields input[readonly] { background: #f4f7fb; color: #465771; }
+.club-picker { position: relative; }
+.club-suggestions { position: absolute; z-index: 8; width: 100%; background: white; border: 1px solid #cad5e6; border-radius: 8px; box-shadow: 0 5px 16px #23375720; }
+.club-suggestions ul { list-style: none; max-height: 14rem; overflow-y: auto; margin: 0; padding: 0; }
+.club-suggestions li, .club-suggestions > p { padding: .65rem 1rem; margin: 0; }
+.club-suggestions li { cursor: pointer; }
+.club-suggestions li:hover, .club-suggestions li[aria-selected=true] { background: #edf3ff; color: #314acc; }
+.representative-fields .segmented > button { flex: 0 0 auto; padding: 0 .7rem; white-space: nowrap; }
+.representative-fields .form-grid + .alert { margin-top: 1rem; }
+.club-picker > input { margin-top: .6rem; }

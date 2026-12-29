@@ -1,0 +1,25 @@
+.equipment-panel { margin-bottom: 16px; }
+.equipment-panel .p2-table-scroll { margin-top: 16px; }
+.equipment-table th, .equipment-table td { white-space: normal; vertical-align: top; }
+.equipment-table th small, .equipment-table td small, .equipment-panel li small { display: block; color: #50617a; }
+.equipment-panel li { margin-bottom: 8px; }
+.equipment-form { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e3eaf3; }
+
+.equipment-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.equipment-metric { display:flex; align-items:center; gap:10px; padding:15px; text-align:left; color:#304964; cursor:pointer; }
+.equipment-metric svg { flex:none; color:#4666b0; }
+.equipment-metric strong { display:block; margin-top:4px; font-size:24px; color:#172e4b; }
+.equipment-metric[aria-pressed="true"] { border-color:#718ed3; background:#f2f6ff; }
+.equipment-directory { padding:20px; }
+.equipment-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:12px; }
+.equipment-filters label { display:grid; align-content:start; gap:6px; min-width:0; }
+.equipment-directory .requests-table { min-width:760px; }
+.equipment-room-scope { display:block; color:#52627c; }
+.equipment-pages { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+.equipment-pages span { margin-right:auto; color:#52627c; }
+.equipment-back, .equipment-issues { margin-top:12px; }
+.equipment-issues { padding:12px; border:1px solid #e6d3a2; border-radius:8px; background:#fff9e8; }
+.equipment-issues h3, .equipment-issues ul { margin:0; }
+@media(max-width:700px) { .equipment-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.equipment-status { display:inline-flex; align-items:center; gap:6px; }
+.equipment-complete-icon { color:#14764d; flex-shrink:0; }

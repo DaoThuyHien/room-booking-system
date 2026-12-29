@@ -1,0 +1,48 @@
+server:
+  port: ${PORT:8080}
+spring:
+  application:
+    name: studenthub-p1
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/studenthub}
+    username: ${DATABASE_USER:studenthub}
+    password: ${DATABASE_PASSWORD:studenthub_dev_only}
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+app:
+  demo: ${APP_DEMO:true}
+  controlled-directory-passwords: ${CONTROLLED_DIRECTORY_PASSWORDS:false}
+  demo-email-failure: ${DEMO_EMAIL_FAILURE:false}
+  confirmation-duration: ${CONFIRMATION_DURATION:PT8H}
+  public-url: ${BASE_URL:${PUBLIC_URL:http://localhost:5173}}
+  mail:
+    mode: ${EMAIL_MODE:OUTBOX}
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    auth: ${SMTP_AUTH:true}
+    starttls: ${SMTP_STARTTLS:true}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    from: ${SMTP_FROM:}
+    test-recipient: ${SMTP_TEST_RECIPIENT:}
+    local-test: ${SMTP_LOCAL_TEST:false}
+    allowed-recipients: ${SMTP_ALLOWED_RECIPIENTS:}
+  quick-demo:
+    enabled: ${QUICK_DEMO_ENABLED:false}
+    lead: ${QUICK_DEMO_LEAD:PT3M}
+    reminder: ${QUICK_DEMO_REVIEW_REMINDER:PT3M}
+    deadline: ${QUICK_DEMO_REVIEW_DEADLINE:PT6M}
+  workflow:
+    enabled: ${WORKFLOW_ENABLED:true}
+    rest-address: ${CAMUNDA_REST_ADDRESS:http://localhost:8088}
+    grpc-address: ${CAMUNDA_GRPC_ADDRESS:http://localhost:26500}

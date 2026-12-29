@@ -1,0 +1,11 @@
+**
+!pom.xml
+!src/
+!src/**
+**/.data
+**/studenthub_academic_data_v2
+**/students_final.csv
+**/teachers_final.csv
+**/class_advisors_2026_2027.csv
+**/*.zip
+**/*.dump

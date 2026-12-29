@@ -1,0 +1,198 @@
+// StudentHub | PostgreSQL V28 | 13da9a2
+// Dán toàn bộ tệp này vào khung DBML trên dbdiagram.io.
+// Bản tổng quan chỉ chọn các bảng, cột và quan hệ chính của P1–P4.
+// Dùng để vẽ ERD. Để tạo cơ sở dữ liệu, sử dụng migration của dự án.
+
+Project StudentHub_P1_P4 {
+  database_type: 'PostgreSQL'
+  Note: 'Tổng quan P1–P4, 14 bảng và các cột tiêu biểu.'
+}
+
+// ── Tài khoản và tổ chức ──
+Table users [headercolor: #49549E] {
+  id bigint [pk, not null, increment]
+  user_code varchar(67) [not null, unique]
+  full_name varchar(250) [not null]
+  role varchar(30) [not null]
+
+  Note: 'Tài khoản người dùng'
+}
+
+Table organizations [headercolor: #49549E] {
+  id bigint [pk, not null, increment]
+  name varchar(150) [not null]
+  type varchar(10) [not null]
+  approver_id bigint [not null]
+
+  Note: 'Lớp, câu lạc bộ hoặc đơn vị khác'
+}
+
+// ── Phòng và thiết bị ──
+Table rooms [headercolor: #00776D] {
+  id bigint [pk, not null, increment]
+  name varchar(80) [not null, unique]
+  building varchar(100)
+  capacity integer [not null]
+  status varchar(20)
+
+  Note: 'Phòng học và hội trường'
+}
+
+// ── P1 · Đăng ký và duyệt đơn ──
+Table booking_requests [headercolor: #23559F] {
+  id bigint [pk, not null, increment]
+  code varchar(50) [not null, unique]
+  student_id bigint [not null]
+  organization_id bigint [not null]
+  room_id bigint [not null]
+  purpose varchar(2000) [not null]
+  attendees integer [not null]
+  booking_mode text [not null]
+  status varchar(30) [not null]
+
+  Note: 'Đơn mượn phòng'
+}
+
+Table booking_approvals [headercolor: #23559F] {
+  id bigint [pk, not null, increment]
+  request_id bigint [not null]
+  level integer [not null]
+  actor_id bigint [not null]
+  approved boolean [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (request_id, level) [unique]
+  }
+
+  Note: 'Quyết định theo cấp duyệt'
+}
+
+Table booking_sessions [headercolor: #23559F] {
+  id bigint [pk, not null, increment]
+  request_id bigint [not null]
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+
+  indexes {
+    (request_id, start_at, end_at) [unique]
+  }
+
+  Note: 'Lượt sử dụng đề xuất trong đơn'
+}
+
+// ── Thời khóa biểu và lịch phòng ──
+Table room_calendar [headercolor: #216C88] {
+  id bigint [pk, not null, increment]
+  room_id bigint [not null]
+  request_id bigint
+  start_at timestamptz [not null]
+  booking_end_at timestamptz [note: 'Mốc kết thúc đã duyệt của lượt mượn']
+  end_at timestamptz [not null]
+  active boolean [not null]
+
+  indexes {
+    (request_id, start_at) [unique]
+  }
+
+  Note: 'Các khoảng chiếm dụng phòng'
+}
+
+// ── P2 · Bàn giao ──
+Table booking_handovers [headercolor: #B86511] {
+  session_id bigint [pk, not null]
+  opens_at timestamptz [not null]
+  deadline_at timestamptz [not null]
+  status text [not null]
+
+  Note: 'Hồ sơ nhận phòng'
+}
+
+Table handover_records [headercolor: #B86511] {
+  session_id bigint [pk, not null]
+  actual_room_id bigint [not null]
+  staff_id bigint [not null]
+  handed_over_at timestamptz [not null]
+
+  Note: 'Biên bản bàn giao'
+}
+
+// ── P3 · Sử dụng và sự cố ──
+Table room_use_sessions [headercolor: #7246AC] {
+  session_id bigint [pk, not null]
+  handover_id bigint [not null]
+  calendar_id bigint [not null, unique]
+  started_at timestamptz [not null]
+  ended_at timestamptz
+  status text [not null]
+
+  Note: 'Lượt sử dụng thực tế'
+}
+
+Table room_use_incidents [headercolor: #7246AC] {
+  id bigint [pk, not null, increment]
+  session_id bigint [not null]
+  reported_at timestamptz [not null]
+  report text [not null]
+  status text [not null]
+
+  Note: 'Sự cố trong khi sử dụng'
+}
+
+Table room_use_returns [headercolor: #7246AC] {
+  session_id bigint [pk, not null]
+  submitted_at timestamptz [not null]
+  actual_end_at timestamptz [not null]
+  evidence_note text
+
+  Note: 'Yêu cầu trả phòng'
+}
+
+// ── P4 · Trả phòng và hoàn tất ──
+Table room_use_return_photos [headercolor: #127258] {
+  session_id bigint [not null]
+  position integer [not null]
+  media_type text [not null]
+  photo bytea [not null, note: 'Dữ liệu ảnh lưu trong PostgreSQL']
+
+  indexes {
+    (session_id, position) [pk]
+  }
+
+  Note: 'Ảnh minh chứng trả phòng'
+}
+
+Table room_return_inspections [headercolor: #127258] {
+  session_id bigint [pk, not null]
+  checked_by bigint [not null]
+  checked_at timestamptz [not null]
+  room_safe boolean [not null]
+  confirmed_at timestamptz
+  completed_at timestamptz
+
+  Note: 'Kiểm tra và xác nhận trả phòng'
+}
+
+// Các đường liên kết theo khóa ngoại. Bảng chứa khóa ngoại đặt bên phải.
+Ref: users.id < organizations.approver_id
+Ref: users.id < booking_requests.student_id
+Ref: organizations.id < booking_requests.organization_id
+Ref: rooms.id < booking_requests.room_id
+Ref: booking_requests.id < booking_approvals.request_id
+Ref: users.id < booking_approvals.actor_id
+Ref: booking_requests.id < booking_sessions.request_id
+Ref: rooms.id < room_calendar.room_id
+Ref: booking_requests.id < room_calendar.request_id
+Ref: booking_sessions.(request_id, start_at, end_at) - room_calendar.(request_id, start_at, booking_end_at)
+Ref: booking_sessions.id - booking_handovers.session_id
+Ref: booking_handovers.session_id - handover_records.session_id
+Ref: users.id < handover_records.staff_id
+Ref: rooms.id < handover_records.actual_room_id
+Ref: booking_sessions.id - room_use_sessions.session_id
+Ref: handover_records.session_id < room_use_sessions.handover_id
+Ref: room_calendar.id - room_use_sessions.calendar_id
+Ref: room_use_sessions.session_id < room_use_incidents.session_id
+Ref: room_use_sessions.session_id - room_use_returns.session_id
+Ref: room_use_returns.session_id < room_use_return_photos.session_id
+Ref: room_use_returns.session_id - room_return_inspections.session_id
+Ref: users.id < room_return_inspections.checked_by

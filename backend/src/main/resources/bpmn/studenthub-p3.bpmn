@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="RoomUseDefinitions" targetNamespace="https://uet.example.edu.vn/demo">
+  <bpmn:message id="P3Start" name="P3_START"/>
+  <bpmn:message id="Extension" name="room-extension-requested">
+    <bpmn:extensionElements><zeebe:subscription correlationKey="=useKey"/></bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Incident" name="room-incident-reported">
+    <bpmn:extensionElements><zeebe:subscription correlationKey="=useKey"/></bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Return" name="room-return-requested">
+    <bpmn:extensionElements><zeebe:subscription correlationKey="=useKey"/></bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="DayClosed" name="room-use-day-closed">
+    <bpmn:extensionElements><zeebe:subscription correlationKey="=useKey"/></bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:process id="studenthub-room-use" name="P3 · Sử dụng và xử lý phát sinh" isExecutable="true">
+    <bpmn:startEvent id="Started" name="Bắt đầu sử dụng">
+      <bpmn:messageEventDefinition messageRef="P3Start"/>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Bind" name="Liên kết phiên đang sử dụng">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p3.bind" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="WaitForEnd" name="Chờ trả phòng hoặc đóng phòng giữa các ngày">
+      <bpmn:incoming>Main02</bpmn:incoming>
+      <bpmn:outgoing>Main03</bpmn:outgoing>
+      <bpmn:outgoing>Main04</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="ReturnRequested" name="Yêu cầu trả phòng hoặc kết thúc vì an toàn">
+      <bpmn:messageEventDefinition messageRef="Return"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="DayClosedEvent" name="Đóng giữa các ngày hoặc hết hạn minh chứng">
+      <bpmn:messageEventDefinition messageRef="DayClosed"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="PrepareReturn" name="Đối soát và kích hoạt dữ liệu chờ kiểm tra trả phòng">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p3.prepare-return" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="VerifyDayClose" name="Đối soát kết thúc ca không qua P4">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p3.close-day" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="ReadyForP4" name="Chờ kiểm tra trả phòng">
+      <bpmn:terminateEventDefinition/>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="IntermediateDayEnded" name="Ca đã kết thúc">
+      <bpmn:terminateEventDefinition/>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Main01" sourceRef="Started" targetRef="Bind"/>
+    <bpmn:sequenceFlow id="Main02" sourceRef="Bind" targetRef="WaitForEnd"/>
+    <bpmn:sequenceFlow id="Main03" sourceRef="WaitForEnd" targetRef="ReturnRequested"/>
+    <bpmn:sequenceFlow id="Main04" sourceRef="WaitForEnd" targetRef="DayClosedEvent"/>
+    <bpmn:sequenceFlow id="Main05" sourceRef="ReturnRequested" targetRef="PrepareReturn"/>
+    <bpmn:sequenceFlow id="Main06" sourceRef="PrepareReturn" targetRef="ReadyForP4"/>
+    <bpmn:sequenceFlow id="Main07" sourceRef="DayClosedEvent" targetRef="VerifyDayClose"/>
+    <bpmn:sequenceFlow id="Main08" sourceRef="VerifyDayClose" targetRef="IntermediateDayEnded"/>
+
+    <bpmn:subProcess id="HandleExtension" name="Xử lý yêu cầu gia hạn" triggeredByEvent="true">
+      <bpmn:startEvent id="ExtensionRequested" isInterrupting="false">
+        <bpmn:messageEventDefinition messageRef="Extension"/>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="ReadExtension" name="Đọc kết quả kiểm tra và ghi lịch đã commit">
+        <bpmn:extensionElements><zeebe:taskDefinition type="p3.extension" retries="5"/></bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="ExtensionValid" name="Gia hạn hợp lệ?" default="ExtensionNo"/>
+      <bpmn:endEvent id="ExtensionAccepted" name="Đã ghi giờ mới và thông báo"/>
+      <bpmn:endEvent id="ExtensionRejected" name="Đã thông báo lý do và giữ giờ cũ"/>
+      <bpmn:sequenceFlow id="Extension01" sourceRef="ExtensionRequested" targetRef="ReadExtension"/>
+      <bpmn:sequenceFlow id="Extension02" sourceRef="ReadExtension" targetRef="ExtensionValid"/>
+      <bpmn:sequenceFlow id="ExtensionYes" sourceRef="ExtensionValid" targetRef="ExtensionAccepted">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=p3Outcome = "ACCEPTED"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="ExtensionNo" sourceRef="ExtensionValid" targetRef="ExtensionRejected"/>
+    </bpmn:subProcess>
+
+    <bpmn:subProcess id="HandleIncident" name="Xử lý sự cố trong lúc sử dụng" triggeredByEvent="true">
+      <bpmn:startEvent id="IncidentReported" isInterrupting="false">
+        <bpmn:messageEventDefinition messageRef="Incident"/>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="ReadIncident" name="Đối soát báo cáo và bước xử lý đã ghi nhận">
+        <bpmn:extensionElements><zeebe:taskDefinition type="p3.incident" retries="5"/></bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="IncidentOutcome" name="Kết quả xử lý sự cố" default="IncidentContinues"/>
+      <bpmn:endEvent id="SafetyStop" name="Đã dừng sử dụng và báo Phòng Đào tạo"/>
+      <bpmn:endEvent id="UseResumed" name="Tiếp tục tại phòng đã bàn giao thay thế"/>
+      <bpmn:endEvent id="IncidentRecorded" name="Đã ghi nhận diễn biến xử lý"/>
+      <bpmn:sequenceFlow id="Incident01" sourceRef="IncidentReported" targetRef="ReadIncident"/>
+      <bpmn:sequenceFlow id="Incident02" sourceRef="ReadIncident" targetRef="IncidentOutcome"/>
+      <bpmn:sequenceFlow id="IncidentSafety" sourceRef="IncidentOutcome" targetRef="SafetyStop">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=p3Outcome = "STOPPED"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="IncidentRelocated" sourceRef="IncidentOutcome" targetRef="UseResumed">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=p3Outcome = "RELOCATED"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="IncidentContinues" sourceRef="IncidentOutcome" targetRef="IncidentRecorded"/>
+    </bpmn:subProcess>
+  </bpmn:process>
+</bpmn:definitions>

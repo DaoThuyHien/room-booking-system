@@ -1,0 +1,14 @@
+# Use together with compose.yaml and -p studenthub-2b-demo (Compose 2.24.4+).
+services:
+  postgres:
+    ports: !override []
+  camunda:
+    ports: !override []
+  backend:
+    ports: !override
+      - "127.0.0.1:28081:8080"
+    environment:
+      PUBLIC_URL: http://localhost:25174
+  frontend:
+    ports: !override
+      - "127.0.0.1:25174:80"

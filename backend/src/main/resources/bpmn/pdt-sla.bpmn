@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="PdtSlaDefinitions" targetNamespace="https://uet.example.edu.vn/demo">
+ <bpmn:message id="SlaMessage" name="PDT_SLA_START"/>
+ <bpmn:process id="studenthub-pdt-working-sla" isExecutable="true">
+  <bpmn:startEvent id="Start"><bpmn:messageEventDefinition messageRef="SlaMessage"/></bpmn:startEvent>
+  <bpmn:serviceTask id="Check" name="Đối soát mốc 3h, 6h, 9h, GẤP và hạn xét duyệt"><bpmn:extensionElements><zeebe:taskDefinition type="pdt-sla"/></bpmn:extensionElements></bpmn:serviceTask>
+  <bpmn:intermediateCatchEvent id="Wait" name="Chờ mốc SLA tiếp theo"><bpmn:timerEventDefinition><bpmn:timeDate>=nextAt</bpmn:timeDate></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+  <bpmn:sequenceFlow id="StartCheck" sourceRef="Start" targetRef="Check"/>
+  <bpmn:sequenceFlow id="CheckWait" sourceRef="Check" targetRef="Wait"/>
+  <bpmn:sequenceFlow id="WaitCheck" sourceRef="Wait" targetRef="Check"/>
+ </bpmn:process>
+</bpmn:definitions>

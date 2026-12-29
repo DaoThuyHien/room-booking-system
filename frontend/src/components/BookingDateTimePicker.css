@@ -1,0 +1,160 @@
+.booking-datetime {
+  position: relative;
+  min-width: 0;
+}
+.booking-datetime-input {
+  position: relative;
+  margin-top: 9px;
+}
+.booking-datetime-input input {
+  padding-right: 42px;
+}
+.booking-datetime-input > button {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: #65738a;
+  border-radius: 6px;
+}
+.booking-datetime-input input[aria-invalid="true"] {
+  border-color: #d9787c;
+}
+.booking-time-error,
+.booking-time-help {
+  display: block;
+  font-size: 11px;
+  line-height: 1.6;
+  margin-top: 7px;
+}
+.booking-time-error {
+  color: #bd3649;
+}
+.booking-time-help {
+  color: #65738a;
+}
+.booking-datetime-popup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  width: 330px;
+  max-width: calc(100vw - 72px);
+  padding: 14px;
+  border: 1px solid #dce3ed;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px #24334c25;
+}
+.booking-calendar-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.booking-calendar-title button {
+  width: 30px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.booking-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.booking-weekday {
+  text-align: center;
+  font-size: 11px;
+  color: #65738a;
+  padding: 5px 0;
+}
+.booking-calendar-grid button {
+  height: 34px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+.booking-calendar-grid button:disabled {
+  background: #edf0f5;
+  color: #8a93a4;
+  border-color: #e4e8ef;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.booking-calendar-grid button[aria-pressed="true"]:not(:disabled) {
+  background: var(--primary);
+  color: white;
+}
+.booking-calendar-grid button:not(:disabled):hover {
+  border-color: var(--primary);
+}
+.booking-clock-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.booking-datetime-popup button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+@media (max-width: 600px) {
+  .booking-datetime-popup {
+    position: relative;
+    top: auto;
+    margin-top: 8px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .booking-calendar-grid button {
+    height: 38px;
+  }
+}
+.booking-clock-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.booking-clock-field legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+.booking-clock-field .booking-clock-options {
+  margin-top: 14px;
+}
+.booking-clock-field select {
+  margin: 0;
+}
+.schedule-preview {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  background: #f8faff;
+}
+.schedule-preview h4,
+.schedule-preview p {
+  margin: 0 0 6px;
+}
+.schedule-preview ul {
+  margin: 6px 0;
+  padding-inline-start: 20px;
+  max-height: 8em;
+  overflow: auto;
+}
+.schedule-preview small {
+  display: block;
+  color: #65738a;
+}
+
+.booking-form label[for="booking-mode"] {
+  margin-top: 18px;
+}

@@ -1,0 +1,87 @@
+name: studenthub-p1
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: studenthub
+      POSTGRES_USER: studenthub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-studenthub_local_demo}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studenthub -d studenthub"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  camunda:
+    image: camunda/zeebe:8.8.46
+    environment:
+      ZEEBE_BROKER_GATEWAY_ENABLE: "true"
+      ZEEBE_BROKER_GATEWAY_SECURITY_ENABLED: "false"
+      CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTEDAPI: "true"
+      CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED: "false"
+      # Standalone engine only: do not create an exporter that retries a missing Elasticsearch.
+      CAMUNDA_DATA_SECONDARYSTORAGE_TYPE: "none"
+      CAMUNDA_DATA_SECONDARYSTORAGE_AUTOCONFIGURECAMUNDAEXPORTER: "false"
+      ZEEBE_BROKER_THREADS_CPUTHREADCOUNT: "2"
+      ZEEBE_BROKER_THREADS_IOTHREADCOUNT: "2"
+      ZEEBE_BROKER_DATA_DISKUSAGE_COMMANDWATERMARK: "0.998"
+      ZEEBE_BROKER_DATA_DISKUSAGE_REPLICATIONWATERMARK: "0.999"
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx768m"
+    ports:
+      - "127.0.0.1:26500:26500"
+      - "127.0.0.1:9600:9600"
+    volumes:
+      - camunda_data:/usr/local/zeebe/data
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/127.0.0.1/26500'"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 40
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/studenthub
+      SPRING_DATASOURCE_USERNAME: studenthub
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-studenthub_local_demo}
+      CAMUNDA_GRPC_ADDRESS: http://camunda:26500
+      CAMUNDA_REST_ADDRESS: http://camunda:8080
+      CONFIRMATION_DURATION: ${CONFIRMATION_DURATION:-PT8H}
+      DEMO_EMAIL_FAILURE: ${DEMO_EMAIL_FAILURE:-false}
+      APP_DEMO: ${APP_DEMO:-true}
+      CONTROLLED_DIRECTORY_PASSWORDS: ${CONTROLLED_DIRECTORY_PASSWORDS:-false}
+      PUBLIC_URL: ${BASE_URL:-${PUBLIC_URL:-http://localhost:5173}}
+      EMAIL_MODE: ${EMAIL_MODE:-OUTBOX}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TEST_RECIPIENT: ${SMTP_TEST_RECIPIENT:-}
+      SMTP_ALLOWED_RECIPIENTS: ${SMTP_ALLOWED_RECIPIENTS:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      camunda:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  camunda_data:

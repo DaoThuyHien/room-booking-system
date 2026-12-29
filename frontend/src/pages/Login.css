@@ -1,0 +1,48 @@
+.account-form { display: grid; gap: 7px; }
+.account-form > label { color: #2b3c57; font-size: 14px; font-weight: 600; }
+.account-method { margin: 0 0 4px; color: #50617a; font-size: 14px; }
+.account-input { position: relative; width: 100%; margin-bottom: 6px; }
+.account-modal .account-input > input {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 42px 0 12px;
+  border: 1px solid #c5d2e2;
+  border-radius: 7px;
+  background: white;
+  color: #1e344d;
+  font: inherit;
+  font-size: 15px;
+}
+.account-field-icon {
+  position: absolute;
+  inset-inline-end: 1px;
+  top: 1px;
+  color: #39516f;
+}
+.account-field-icon {
+  width: 40px;
+  height: 42px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.account-field-icon:disabled { opacity: .5; cursor: default; }
+.account-suggestions {
+  margin: 4px 0 0;
+  padding: 4px;
+  max-height: 166px;
+  overflow: auto;
+  background: white;
+  border: 1px solid #c5d2e2;
+  border-radius: 7px;
+  box-shadow: 0 6px 18px #17365b24;
+  list-style: none;
+}
+.account-suggestions > li { display: grid; padding: 6px 8px; border-radius: 4px; cursor: pointer; overflow-wrap: anywhere; }
+.account-suggestions > li:hover, .account-suggestions > li[aria-selected="true"] { background: #edf4ff; }
+.account-suggestions span { color: #475569; font-size: 13px; }

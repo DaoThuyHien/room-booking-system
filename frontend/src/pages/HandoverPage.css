@@ -1,0 +1,55 @@
+.p2-panel { display: grid; gap: 16px; padding: 24px; margin-bottom: 20px; }
+.p2-panel h2, .p2-panel h3, .p2-panel h4 { margin: 0; }
+.p2-panel :is(input:not([type=checkbox]),select,textarea) { width: 100%; margin-top: 5px; }
+.p2-table-scroll { overflow-x: auto; }
+.p2-table { width: 100%; min-width: 780px; }
+.p2-table small { display: block; color: #64748b; margin-top: 4px; }
+.p2-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 0; }
+.p2-meta dt { font-size: 13px; color: #64748b; }
+.p2-meta dd { margin: 3px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.p2-checklist { display: grid; gap: 12px; padding: 14px; border: 1px solid #d7e0ec; border-radius: 8px; }
+.p2-checklist legend { padding: 0 6px; font-weight: 600; }
+.p2-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.p2-panel ul { padding-inline-start: 22px; margin: 0; }
+.p2-panel li { margin-block: 7px; }
+
+.p2-panel .p2-table small,
+.p2-panel .p2-meta dt {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.p2-panel .p2-meta {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+
+.p2-panel :is(h2, h3, h4) {
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.p2-panel :is(p, dd, label, legend, .button, small) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.p3-panel .p3-session + .p3-session,
+.p3-panel .p3-incident {
+  border-top: 1px solid var(--border, #dbe3eb);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.p3-actions {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.p3-actions :is(label, textarea) { max-width: 100%; }
+
+.p3-panel p {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,980 @@
+// StudentHub | PostgreSQL V28 | 13da9a2
+// Dán toàn bộ tệp này vào khung DBML trên dbdiagram.io.
+// Tất cả bảng ứng dụng và khóa ngoại đang có hiệu lực sau V28.
+// Dùng để vẽ ERD. Để tạo cơ sở dữ liệu, sử dụng migration của dự án.
+
+Project StudentHub_V28 {
+  database_type: 'PostgreSQL'
+  Note: '59 bảng, 469 cột và 120 khóa ngoại. Phạm vi gồm các bảng ứng dụng sau V28.'
+}
+
+// ── Học vụ ──
+Table academic_faculties [headercolor: #526883] {
+  code varchar(64) [pk, not null]
+  name varchar(250) [not null]
+  source_line integer [not null]
+  is_demo boolean [not null]
+
+  Note: 'Khoa'
+}
+
+Table academic_majors [headercolor: #526883] {
+  code varchar(64) [pk, not null]
+  faculty_code varchar(64) [not null]
+  name varchar(250) [not null]
+  english_name varchar(250)
+  source_line integer [not null]
+  is_demo boolean [not null]
+
+  Note: 'Ngành học'
+}
+
+Table academic_classes [headercolor: #526883] {
+  code varchar(64) [pk, not null]
+  major_code varchar(64) [not null]
+  cohort varchar(16) [not null]
+  source_group varchar(250)
+  source_line integer [not null]
+  is_demo boolean [not null]
+  directory_scope text [not null]
+
+  indexes {
+    (code, major_code) [unique]
+  }
+
+  Note: 'Lớp học'
+}
+
+Table academic_students [headercolor: #526883] {
+  student_code varchar(64) [pk, not null]
+  full_name varchar(250) [not null]
+  cohort varchar(16)
+  major_code varchar(64)
+  class_code varchar(64)
+  email varchar(254)
+  source_group varchar(250)
+  source_ref varchar(250)
+  source_academic_year varchar(9)
+  source_semester smallint
+  verification_status text [not null]
+  source_line integer [not null]
+  directory_scope text [not null]
+  is_demo boolean [not null]
+
+  Note: 'Hồ sơ sinh viên'
+}
+
+Table academic_teachers [headercolor: #526883] {
+  teacher_key varchar(64) [pk, not null]
+  official_code varchar(64) [unique]
+  full_name varchar(250) [not null]
+  email varchar(254)
+  academic_title varchar(250)
+  academic_degree varchar(250)
+  faculty_code varchar(64)
+  source_status varchar(64)
+  source_ref varchar(250)
+  source_line integer [not null]
+  is_demo boolean [not null]
+
+  Note: 'Hồ sơ giảng viên'
+}
+
+Table academic_class_advisors [headercolor: #526883] {
+  class_code varchar(64) [not null]
+  academic_year varchar(9) [not null]
+  teacher_key varchar(64)
+  source_ref varchar(250)
+  source_line integer [not null]
+
+  indexes {
+    (class_code, academic_year) [pk]
+  }
+
+  Note: 'Cố vấn lớp theo năm học'
+}
+
+// ── Tài khoản và tổ chức ──
+Table users [headercolor: #49549E] {
+  id bigint [pk, not null, increment]
+  email varchar(254) [not null, unique]
+  full_name varchar(250) [not null]
+  user_code varchar(67) [not null, unique]
+  role varchar(30) [not null]
+  password_hash varchar(100) [not null]
+  active boolean [not null]
+  created_at timestamptz [not null]
+  notification_email varchar(150)
+  controlled_directory_password boolean [not null]
+  directory_login_enabled boolean [not null]
+  login_failed_count smallint [not null]
+  login_failure_window_started_at timestamptz
+
+  Note: 'Tài khoản người dùng'
+}
+
+Table auth_sessions [headercolor: #49549E] {
+  token_hash varchar(64) [pk, not null]
+  user_id bigint [not null]
+  expires_at timestamptz [not null]
+  renewable boolean [not null]
+
+  Note: 'Phiên đăng nhập'
+}
+
+Table academic_student_accounts [headercolor: #49549E] {
+  user_id bigint [pk, not null]
+  student_code varchar(64) [not null, unique]
+
+  Note: 'Tài khoản sinh viên'
+}
+
+Table academic_teacher_accounts [headercolor: #49549E] {
+  user_id bigint [pk, not null]
+  teacher_key varchar(64) [not null, unique]
+
+  Note: 'Tài khoản giảng viên'
+}
+
+Table academic_clubs [headercolor: #49549E] {
+  organization_id integer [pk, not null]
+  organization_name text [not null]
+  is_demo boolean [not null]
+
+  Note: 'Câu lạc bộ'
+}
+
+Table organizations [headercolor: #49549E] {
+  id bigint [pk, not null, increment]
+  name varchar(150) [not null]
+  type varchar(10) [not null]
+  approver_id bigint [not null]
+  active boolean [not null]
+  class_code varchar(64) [unique]
+  club_id integer [unique]
+  confirmer_role text
+
+  Note: 'Lớp, câu lạc bộ hoặc đơn vị khác'
+}
+
+Table organization_members [headercolor: #49549E] {
+  organization_id bigint [not null]
+  user_id bigint [not null]
+  can_book boolean [not null]
+
+  indexes {
+    (organization_id, user_id) [pk]
+  }
+
+  Note: 'Thành viên và quyền gửi đơn'
+}
+
+// ── Thời khóa biểu và lịch phòng ──
+Table academic_term [headercolor: #216C88] {
+  singleton boolean [pk, not null]
+  term text [not null]
+  week_one date [not null]
+  total_weeks integer
+  config jsonb [not null]
+  csv_sha256 text [not null]
+  workbook_sha256 text [not null]
+
+  Note: 'Cấu hình học kỳ'
+}
+
+Table academic_source_rows [headercolor: #216C88] {
+  sheet text [not null]
+  row_no integer [not null]
+  classification text [not null]
+  room_id bigint
+  room_text text
+  cohort text
+  course_code text
+  subject text
+  class_size integer
+  section text
+  group_name text
+  lesson_type text
+  weekday integer
+  shift text
+  lecturer text
+  "note" text
+  week_rule text [not null]
+  weeks "integer[]"
+  first_week integer
+  issue text
+  duplicate_of integer
+  raw_cells jsonb [not null]
+
+  indexes {
+    (sheet, row_no) [pk]
+  }
+
+  Note: 'Dòng nguồn thời khóa biểu'
+}
+
+Table academic_occurrences [headercolor: #216C88] {
+  id bigint [pk, not null, increment]
+  room_id bigint [not null]
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+  title text [not null]
+
+  indexes {
+    (room_id, start_at, end_at) [unique]
+  }
+
+  Note: 'Buổi học theo phòng'
+}
+
+Table academic_occurrence_sources [headercolor: #216C88] {
+  occurrence_id bigint [not null]
+  sheet text [not null]
+  row_no integer [not null]
+
+  indexes {
+    (occurrence_id, sheet, row_no) [pk]
+  }
+
+  Note: 'Nguồn dữ liệu của buổi học'
+}
+
+Table room_calendar [headercolor: #216C88] {
+  id bigint [pk, not null, increment]
+  room_id bigint [not null]
+  request_id bigint
+  kind varchar(30) [not null]
+  title varchar(200) [not null]
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+  occupied_until timestamptz [not null]
+  active boolean [not null]
+  occupancy_start_at timestamptz
+  booking_end_at timestamptz [note: 'Mốc kết thúc đã duyệt của lượt mượn']
+  continuous_booking_key bigint
+
+  indexes {
+    (request_id, start_at) [unique]
+  }
+
+  Note: 'Các khoảng chiếm dụng phòng'
+}
+
+Table timetable_conflicts [headercolor: #216C88] {
+  id bigint [pk, not null, increment]
+  external_key varchar(100) [not null, unique]
+  room_id bigint [not null]
+  title varchar(200) [not null]
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+  status varchar(30) [not null]
+  created_at timestamptz [not null]
+  reason text
+  resolved_by bigint
+  resolved_at timestamptz
+  resolution_note varchar(2000)
+  resolved_calendar_id bigint [unique]
+  resolution_payload_hash varchar(64)
+
+  Note: 'Xung đột thời khóa biểu'
+}
+
+// ── Phòng và thiết bị ──
+Table rooms [headercolor: #00776D] {
+  id bigint [pk, not null, increment]
+  name varchar(80) [not null, unique]
+  building varchar(100)
+  capacity integer [not null]
+  status varchar(20)
+  "note" varchar(1000)
+  floor_no integer
+  category text
+  catalog_source text [not null]
+  listed boolean [not null]
+  loan_authorized boolean [not null]
+  timetable_verified boolean [not null]
+  resource_keys "text[]" [note: 'Cột tính tự động theo tên phòng']
+
+  Note: 'Phòng học và hội trường'
+}
+
+Table equipment_types [headercolor: #00776D] {
+  code text [pk, not null]
+  name text [not null, unique]
+  unit text [not null]
+  sort_order integer [not null, unique]
+
+  Note: 'Loại thiết bị'
+}
+
+Table room_equipment [headercolor: #00776D] {
+  room_id bigint [not null]
+  type_code text [not null]
+  standard_count integer [not null]
+  actual_count integer
+  good_count integer
+  damaged_count integer
+  maintenance_count integer
+  "note" varchar(1000)
+  inspected_at timestamptz
+  inspected_by bigint
+  revision bigint [not null]
+  demo_catalog boolean [not null]
+  managed_actual_count integer
+  managed_good_count integer
+  managed_damaged_count integer
+  managed_maintenance_count integer
+  managed_at timestamptz
+
+  indexes {
+    (room_id, type_code) [pk]
+  }
+
+  Note: 'Thiết bị trong từng phòng'
+}
+
+Table room_equipment_history [headercolor: #00776D] {
+  id bigint [pk, not null, increment]
+  room_id bigint [not null]
+  type_code text [not null]
+  event_kind text [not null]
+  actor_id bigint [not null]
+  recorded_at timestamptz [not null]
+  snapshot jsonb [not null]
+  incident_id bigint
+  return_session_id bigint
+
+  Note: 'Lịch sử kiểm kê và điều chỉnh'
+}
+
+Table operator_room_locks [headercolor: #00776D] {
+  id bigint [pk, not null, increment]
+  room_id bigint [not null]
+  locked_by bigint [not null]
+  locked_at timestamptz [not null]
+  reason text [not null]
+  expected_until timestamptz
+  prior_status text
+  unlocked_by bigint
+  unlocked_at timestamptz
+
+  Note: 'Khóa phòng thủ công'
+}
+
+// ── P1 · Đăng ký và duyệt đơn ──
+Table booking_requests [headercolor: #23559F] {
+  id bigint [pk, not null, increment]
+  code varchar(50) [not null, unique]
+  student_id bigint [not null]
+  organization_id bigint [not null]
+  approver_id bigint [not null]
+  room_id bigint [not null]
+  purpose varchar(2000) [not null]
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+  attendees integer [not null]
+  status varchar(30) [not null]
+  created_at timestamptz [not null]
+  confirmed_at timestamptz
+  process_instance_key varchar(64)
+  revision_of_id bigint
+  idempotency_key varchar(100) [not null]
+  payload_hash varchar(64) [not null]
+  confirmation_duration varchar(40) [not null]
+  review_started_at timestamptz
+  pdt_remind_at timestamptz
+  pdt_overdue_at timestamptz
+  pdt_reminded_at timestamptz
+  pdt_warned_at timestamptz
+  booking_mode text [not null]
+  illustration_key text [unique]
+  confirmation_safe_at timestamptz
+  confirmation_first_delivered_at timestamptz
+  confirmation_expires_at timestamptz
+  pdt_remind_six_at timestamptz
+  pdt_remind_nine_at timestamptz
+  pdt_reminded_six_at timestamptz
+  pdt_reminded_nine_at timestamptz
+  pdt_urgent_at timestamptz
+  pdt_urgent_notified_at timestamptz
+
+  indexes {
+    (student_id, idempotency_key) [unique]
+  }
+
+  Note: 'Đơn mượn phòng'
+}
+
+Table booking_representatives [headercolor: #23559F] {
+  request_id bigint [pk, not null]
+  kind text [not null]
+  unit_name text [not null]
+  club_id integer
+  academic_year text
+  signer_name text [not null]
+  signer_email text [not null]
+  signer_role text [not null]
+
+  Note: 'Thông tin đại diện khi nộp đơn'
+}
+
+Table booking_approvals [headercolor: #23559F] {
+  id bigint [pk, not null, increment]
+  request_id bigint [not null]
+  level integer [not null]
+  actor_id bigint [not null]
+  approved boolean [not null]
+  reason varchar(2000)
+  created_at timestamptz [not null]
+
+  indexes {
+    (request_id, level) [unique]
+  }
+
+  Note: 'Quyết định theo cấp duyệt'
+}
+
+Table confirmation_tokens [headercolor: #23559F] {
+  id bigint [pk, not null, increment]
+  request_id bigint [not null]
+  token_hash varchar(64) [not null, unique]
+  expires_at timestamptz [not null]
+  issued_at timestamptz [not null]
+  used_at timestamptz
+  revoked boolean [not null]
+  reminder integer [not null]
+
+  indexes {
+    (request_id, reminder) [unique]
+  }
+
+  Note: 'Liên kết xác nhận'
+}
+
+Table booking_sessions [headercolor: #23559F] {
+  id bigint [pk, not null, increment]
+  request_id bigint [not null]
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+
+  indexes {
+    (request_id, start_at, end_at) [unique]
+  }
+
+  Note: 'Lượt sử dụng đề xuất trong đơn'
+}
+
+Table booking_session_cancellations [headercolor: #23559F] {
+  session_id bigint [pk, not null]
+  request_id bigint [not null]
+  actor_id bigint [not null]
+  cancelled_at timestamptz [not null]
+  reason text
+  operation_id uuid [not null]
+  initiated_by_student boolean [not null]
+
+  Note: 'Hủy lượt mượn'
+}
+
+// ── Điều phối, email và nhật ký ──
+Table workflow_commands [headercolor: #5D6585] {
+  id bigint [pk, not null, increment]
+  request_id bigint [not null]
+  command_type varchar(20) [not null]
+  approved boolean
+  reason text
+  actor_id bigint
+  created_at timestamptz [not null]
+  processed_at timestamptz
+  last_error text
+  attempts integer [not null]
+
+  indexes {
+    (request_id, command_type) [unique]
+  }
+
+  Note: 'Lệnh điều phối quy trình'
+}
+
+Table workflow_starts [headercolor: #5D6585] {
+  request_id bigint [pk, not null]
+  created_at timestamptz [not null]
+  published_at timestamptz
+  attempts integer [not null]
+  last_error text
+
+  Note: 'Khởi tạo quy trình'
+}
+
+Table workflow_job_effects [headercolor: #5D6585] {
+  job_key bigint [pk, not null]
+  request_id bigint [not null]
+  result jsonb [not null]
+  completed_at timestamptz [not null]
+
+  Note: 'Kết quả xử lý tác vụ'
+}
+
+Table business_holidays [headercolor: #5D6585] {
+  holiday_date date [pk, not null]
+  description varchar(200) [not null]
+
+  Note: 'Ngày nghỉ'
+}
+
+Table pdt_sla_dispatch [headercolor: #5D6585] {
+  request_id bigint [pk, not null]
+  published boolean [not null]
+  process_key bigint
+
+  Note: 'Điều phối thời hạn duyệt của Phòng Đào tạo'
+}
+
+Table email_outbox [headercolor: #5D6585] {
+  id bigint [pk, not null, increment]
+  request_id bigint
+  recipient_user_id bigint [not null]
+  to_email varchar(254) [not null]
+  subject text [not null]
+  body text [not null]
+  status varchar(20) [not null]
+  attempts integer [not null]
+  created_at timestamptz [not null]
+  last_error text
+  confirmation_token varchar(100)
+  expires_at timestamptz
+  delivery_key varchar(150) [not null, unique]
+  smtp_requested boolean [not null]
+  smtp_next_attempt_at timestamptz [not null]
+  smtp_claimed_at timestamptz
+  smtp_sent_at timestamptz
+  centralized_delivery boolean [not null]
+
+  Note: 'Hàng đợi gửi thư'
+}
+
+Table booking_audit [headercolor: #5D6585] {
+  id bigint [pk, not null, increment]
+  request_id bigint [not null]
+  actor_id bigint
+  action varchar(80) [not null]
+  from_status varchar(30)
+  to_status varchar(30)
+  reason varchar(2000)
+  created_at timestamptz [not null]
+  event_key varchar(150) [unique]
+
+  Note: 'Lịch sử xử lý đơn'
+}
+
+Table notifications [headercolor: #5D6585] {
+  id bigint [pk, not null, increment]
+  user_id bigint [not null]
+  request_id bigint
+  message varchar(2000) [not null]
+  created_at timestamptz [not null]
+  read boolean [not null]
+  event_key varchar(150) [unique]
+
+  Note: 'Thông báo trong ứng dụng'
+}
+
+// ── P2 · Bàn giao ──
+Table booking_handovers [headercolor: #B86511] {
+  session_id bigint [pk, not null]
+  original_room_id bigint [not null]
+  opens_at timestamptz [not null]
+  deadline_at timestamptz [not null]
+  status text [not null]
+  proposed_room_id bigint
+  failure_reason text
+  notified_at timestamptz
+  ended_at timestamptz
+  start_published boolean [not null]
+  result_published boolean [not null]
+  process_key bigint [unique]
+
+  Note: 'Hồ sơ nhận phòng'
+}
+
+Table handover_records [headercolor: #B86511] {
+  session_id bigint [pk, not null]
+  staff_id bigint [not null]
+  recipient_user_id bigint [not null]
+  recipient_name text [not null]
+  actual_room_id bigint [not null]
+  handed_over_at timestamptz [not null]
+  inspection jsonb [not null]
+
+  Note: 'Biên bản bàn giao'
+}
+
+Table handover_authorizations [headercolor: #B86511] {
+  session_id bigint [pk, not null]
+  recipient_user_id bigint [not null]
+  authorized_by bigint [not null]
+  authorized_at timestamptz [not null]
+
+  Note: 'Ủy quyền nhận phòng'
+}
+
+Table handover_events [headercolor: #B86511] {
+  id bigint [pk, not null, increment]
+  session_id bigint [not null]
+  event_key text [not null]
+  actor_id bigint
+  occurred_at timestamptz [not null]
+  kind text [not null]
+  details jsonb [not null]
+
+  indexes {
+    (session_id, event_key) [unique]
+  }
+
+  Note: 'Nhật ký bàn giao'
+}
+
+Table handover_incidents [headercolor: #B86511] {
+  id bigint [pk, not null, increment]
+  session_id bigint [not null]
+  room_id bigint [not null]
+  detail text [not null]
+  repair_possible boolean [not null]
+  resolved_at timestamptz
+  resolved_by bigint
+
+  Note: 'Sự cố khi bàn giao'
+}
+
+Table handover_prior_checks [headercolor: #B86511] {
+  calendar_id bigint [pk, not null]
+  staff_id bigint [not null]
+  checked_at timestamptz [not null]
+  "note" text [not null]
+
+  Note: 'Kiểm tra ca trước'
+}
+
+Table handover_daily_access [headercolor: #B86511] {
+  handover_id bigint [not null]
+  session_id bigint [pk, not null]
+  opened_at timestamptz [not null]
+  opened_by bigint [not null]
+  closed_at timestamptz
+  closed_by bigint
+
+  Note: 'Ra vào theo ngày'
+}
+
+// ── P3 · Sử dụng và sự cố ──
+Table room_use_sessions [headercolor: #7246AC] {
+  session_id bigint [pk, not null]
+  handover_id bigint [not null]
+  calendar_id bigint [not null, unique]
+  room_id bigint [not null]
+  started_at timestamptz [not null]
+  status text [not null]
+  ended_at timestamptz
+  process_key bigint [unique]
+  start_published_at timestamptz
+  return_evidence_missing_at timestamptz
+
+  Note: 'Lượt sử dụng thực tế'
+}
+
+Table room_use_events [headercolor: #7246AC] {
+  id bigint [pk, not null, increment]
+  session_id bigint [not null]
+  operation_id uuid [not null]
+  actor_id bigint
+  occurred_at timestamptz [not null]
+  kind text [not null]
+  fingerprint text [not null]
+  message_name text [not null]
+  outcome text [not null]
+  details jsonb [not null]
+  published_at timestamptz
+  handled_at timestamptz
+
+  indexes {
+    (session_id, operation_id) [unique]
+  }
+
+  Note: 'Nhật ký sử dụng'
+}
+
+Table room_use_incidents [headercolor: #7246AC] {
+  id bigint [pk, not null, increment]
+  session_id bigint [not null]
+  room_id bigint [not null]
+  reported_by bigint [not null]
+  reported_at timestamptz [not null]
+  report text [not null]
+  status text [not null]
+  inspection text
+  response text
+  equipment_condition text
+  proposed_room_id bigint
+
+  Note: 'Sự cố trong khi sử dụng'
+}
+
+Table room_use_safety_holds [headercolor: #7246AC] {
+  id bigint [pk, not null, increment]
+  incident_id bigint [not null, unique]
+  room_id bigint [not null]
+  prior_status text [not null]
+  stopped_at timestamptz [not null]
+  locked_at timestamptz
+  cleared_at timestamptz
+
+  Note: 'Tạm chặn phòng vì sự cố'
+}
+
+Table room_use_affected_bookings [headercolor: #7246AC] {
+  incident_id bigint [not null]
+  calendar_id bigint [not null]
+  request_id bigint [not null]
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+
+  indexes {
+    (incident_id, calendar_id) [pk]
+  }
+
+  Note: 'Các lịch bị ảnh hưởng bởi sự cố'
+}
+
+Table room_use_transfers [headercolor: #7246AC] {
+  incident_id bigint [pk, not null]
+  from_room_id bigint [not null]
+  to_room_id bigint [not null]
+  reserved_at timestamptz [not null]
+  old_occupancy_start_at timestamptz
+  handed_over_at timestamptz
+  staff_id bigint
+  inspection jsonb
+
+  Note: 'Chuyển phòng sau sự cố'
+}
+
+Table room_use_returns [headercolor: #7246AC] {
+  session_id bigint [pk, not null]
+  room_id bigint [not null]
+  actor_id bigint [not null]
+  submitted_at timestamptz [not null]
+  effective_end_at timestamptz [not null]
+  actual_end_at timestamptz [not null]
+  incident_id bigint
+  evidence_note text
+  workflow_ready_at timestamptz
+
+  Note: 'Yêu cầu trả phòng'
+}
+
+// ── P4 · Trả phòng và hoàn tất ──
+Table room_use_return_photos [headercolor: #127258] {
+  session_id bigint [not null]
+  position integer [not null]
+  media_type text [not null]
+  photo bytea [not null, note: 'Dữ liệu ảnh lưu trong PostgreSQL']
+
+  indexes {
+    (session_id, position) [pk]
+  }
+
+  Note: 'Ảnh minh chứng trả phòng'
+}
+
+Table room_return_inspections [headercolor: #127258] {
+  session_id bigint [pk, not null]
+  checked_by bigint [not null]
+  checked_at timestamptz [not null]
+  room_condition text [not null]
+  room_safe boolean [not null]
+  equipment jsonb [not null]
+  abnormality text
+  follow_up text
+  confirmed_by bigint
+  confirmed_at timestamptz
+  completed_at timestamptz
+
+  Note: 'Kiểm tra và xác nhận trả phòng'
+}
+
+Table room_return_workflows [headercolor: #127258] {
+  session_id bigint [pk, not null]
+  process_key bigint [unique]
+  start_published boolean [not null]
+  inspection_published boolean [not null]
+  confirmation_published boolean [not null]
+
+  Note: 'Điều phối quy trình trả phòng'
+}
+
+Table room_return_operations [headercolor: #127258] {
+  session_id bigint [not null]
+  operation_id uuid [not null]
+  actor_id bigint [not null]
+  kind text [not null]
+  fingerprint text [not null]
+  occurred_at timestamptz [not null]
+  details jsonb [not null]
+
+  indexes {
+    (session_id, operation_id) [pk]
+  }
+
+  Note: 'Thao tác trả phòng'
+}
+
+Table room_return_safety_blocks [headercolor: #127258] {
+  session_id bigint [pk, not null]
+  room_id bigint [not null]
+  blocked_at timestamptz [not null]
+  cleared_at timestamptz
+  cleared_by bigint
+
+  Note: 'Chặn phòng sau kiểm tra'
+}
+
+Table room_return_affected_bookings [headercolor: #127258] {
+  session_id bigint [not null]
+  calendar_id bigint [not null]
+  request_id bigint [not null]
+
+  indexes {
+    (session_id, calendar_id) [pk]
+  }
+
+  Note: 'Các lịch bị ảnh hưởng khi trả phòng'
+}
+
+Table booking_request_completions [headercolor: #127258] {
+  request_id bigint [pk, not null]
+  completed_at timestamptz [not null]
+
+  Note: 'Hoàn tất toàn đơn'
+}
+
+// Các đường liên kết theo khóa ngoại. Bảng chứa khóa ngoại đặt bên phải.
+Ref: academic_faculties.code < academic_majors.faculty_code
+Ref: academic_majors.code < academic_classes.major_code
+Ref: academic_majors.code < academic_students.major_code
+Ref: academic_classes.(code, major_code) < academic_students.(class_code, major_code)
+Ref: academic_faculties.code < academic_teachers.faculty_code
+Ref: academic_classes.code < academic_class_advisors.class_code
+Ref: academic_teachers.teacher_key < academic_class_advisors.teacher_key
+Ref: users.id < auth_sessions.user_id
+Ref: users.id - academic_student_accounts.user_id
+Ref: academic_students.student_code - academic_student_accounts.student_code
+Ref: users.id - academic_teacher_accounts.user_id
+Ref: academic_teachers.teacher_key - academic_teacher_accounts.teacher_key
+Ref: users.id < organizations.approver_id
+Ref: academic_classes.code - organizations.class_code
+Ref: academic_clubs.organization_id - organizations.club_id
+Ref: organizations.id < organization_members.organization_id
+Ref: users.id < organization_members.user_id
+Ref: rooms.id < academic_source_rows.room_id
+Ref: academic_source_rows.(sheet, row_no) < academic_source_rows.(sheet, duplicate_of)
+Ref: rooms.id < academic_occurrences.room_id
+Ref: academic_occurrences.id < academic_occurrence_sources.occurrence_id [delete: cascade]
+Ref: academic_source_rows.(sheet, row_no) < academic_occurrence_sources.(sheet, row_no) [delete: cascade]
+Ref: rooms.id < room_calendar.room_id
+Ref: booking_requests.id < room_calendar.request_id
+Ref: booking_sessions.(request_id, start_at, end_at) - room_calendar.(request_id, start_at, booking_end_at)
+Ref: rooms.id < timetable_conflicts.room_id
+Ref: users.id < timetable_conflicts.resolved_by
+Ref: room_calendar.id - timetable_conflicts.resolved_calendar_id
+Ref: rooms.id < room_equipment.room_id
+Ref: equipment_types.code < room_equipment.type_code
+Ref: users.id < room_equipment.inspected_by
+Ref: users.id < room_equipment_history.actor_id
+Ref: room_use_incidents.id < room_equipment_history.incident_id
+Ref: room_use_returns.session_id < room_equipment_history.return_session_id
+Ref: room_equipment.(room_id, type_code) < room_equipment_history.(room_id, type_code)
+Ref: rooms.id < operator_room_locks.room_id
+Ref: users.id < operator_room_locks.locked_by
+Ref: users.id < operator_room_locks.unlocked_by
+Ref: users.id < booking_requests.student_id
+Ref: organizations.id < booking_requests.organization_id
+Ref: users.id < booking_requests.approver_id
+Ref: rooms.id < booking_requests.room_id
+Ref: booking_requests.id < booking_requests.revision_of_id
+Ref: booking_requests.id - booking_representatives.request_id
+Ref: booking_requests.id < booking_approvals.request_id
+Ref: users.id < booking_approvals.actor_id
+Ref: booking_requests.id < confirmation_tokens.request_id
+Ref: booking_requests.id < booking_sessions.request_id
+Ref: booking_sessions.id - booking_session_cancellations.session_id
+Ref: booking_requests.id < booking_session_cancellations.request_id
+Ref: users.id < booking_session_cancellations.actor_id
+Ref: booking_requests.id < workflow_commands.request_id
+Ref: users.id < workflow_commands.actor_id
+Ref: booking_requests.id - workflow_starts.request_id
+Ref: booking_requests.id < workflow_job_effects.request_id
+Ref: booking_requests.id - pdt_sla_dispatch.request_id
+Ref: booking_requests.id < email_outbox.request_id
+Ref: users.id < email_outbox.recipient_user_id
+Ref: booking_requests.id < booking_audit.request_id
+Ref: users.id < booking_audit.actor_id
+Ref: users.id < notifications.user_id
+Ref: booking_requests.id < notifications.request_id
+Ref: booking_sessions.id - booking_handovers.session_id
+Ref: rooms.id < booking_handovers.original_room_id
+Ref: rooms.id < booking_handovers.proposed_room_id
+Ref: booking_handovers.session_id - handover_records.session_id
+Ref: users.id < handover_records.staff_id
+Ref: users.id < handover_records.recipient_user_id
+Ref: rooms.id < handover_records.actual_room_id
+Ref: booking_handovers.session_id - handover_authorizations.session_id
+Ref: users.id < handover_authorizations.recipient_user_id
+Ref: users.id < handover_authorizations.authorized_by
+Ref: booking_handovers.session_id < handover_events.session_id
+Ref: users.id < handover_events.actor_id
+Ref: booking_handovers.session_id < handover_incidents.session_id
+Ref: rooms.id < handover_incidents.room_id
+Ref: users.id < handover_incidents.resolved_by
+Ref: room_calendar.id - handover_prior_checks.calendar_id
+Ref: users.id < handover_prior_checks.staff_id
+Ref: booking_handovers.session_id < handover_daily_access.handover_id
+Ref: booking_sessions.id - handover_daily_access.session_id
+Ref: users.id < handover_daily_access.opened_by
+Ref: users.id < handover_daily_access.closed_by
+Ref: booking_sessions.id - room_use_sessions.session_id
+Ref: handover_records.session_id < room_use_sessions.handover_id
+Ref: room_calendar.id - room_use_sessions.calendar_id
+Ref: rooms.id < room_use_sessions.room_id
+Ref: room_use_sessions.session_id < room_use_events.session_id
+Ref: users.id < room_use_events.actor_id
+Ref: room_use_sessions.session_id < room_use_incidents.session_id
+Ref: rooms.id < room_use_incidents.room_id
+Ref: users.id < room_use_incidents.reported_by
+Ref: rooms.id < room_use_incidents.proposed_room_id
+Ref: room_use_incidents.id - room_use_safety_holds.incident_id
+Ref: rooms.id < room_use_safety_holds.room_id
+Ref: room_use_incidents.id < room_use_affected_bookings.incident_id
+Ref: room_calendar.id < room_use_affected_bookings.calendar_id
+Ref: booking_requests.id < room_use_affected_bookings.request_id
+Ref: room_use_incidents.id - room_use_transfers.incident_id
+Ref: rooms.id < room_use_transfers.from_room_id
+Ref: rooms.id < room_use_transfers.to_room_id
+Ref: users.id < room_use_transfers.staff_id
+Ref: room_use_sessions.session_id - room_use_returns.session_id
+Ref: rooms.id < room_use_returns.room_id
+Ref: users.id < room_use_returns.actor_id
+Ref: room_use_incidents.id < room_use_returns.incident_id
+Ref: room_use_returns.session_id < room_use_return_photos.session_id
+Ref: room_use_returns.session_id - room_return_inspections.session_id
+Ref: users.id < room_return_inspections.checked_by
+Ref: users.id < room_return_inspections.confirmed_by
+Ref: room_use_returns.session_id - room_return_workflows.session_id
+Ref: room_use_returns.session_id < room_return_operations.session_id
+Ref: users.id < room_return_operations.actor_id
+Ref: room_return_inspections.session_id - room_return_safety_blocks.session_id
+Ref: rooms.id < room_return_safety_blocks.room_id
+Ref: users.id < room_return_safety_blocks.cleared_by
+Ref: room_return_inspections.session_id < room_return_affected_bookings.session_id
+Ref: room_calendar.id < room_return_affected_bookings.calendar_id
+Ref: booking_requests.id < room_return_affected_bookings.request_id
+Ref: booking_requests.id - booking_request_completions.request_id

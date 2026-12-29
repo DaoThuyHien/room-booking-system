@@ -1,0 +1,61 @@
+.workspace-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.workspace-metric {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  text-decoration: none;
+}
+.workspace-metric strong {
+  color: #254ddc;
+  font-size: 1.8rem;
+}
+.workspace-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.workspace-notice-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+.workspace-notices .workspace-unread {
+  background: #edf3ff;
+}
+.notification-button.workspace-bell {
+  position: relative;
+}
+.workspace-bell span {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #254ddc;
+  color: white;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.workspace-notices .notification-item small,
+.workspace-entry > small {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.workspace-notices .notification-item p,
+.workspace-notice-actions :is(a, button) {
+  color: #344762;
+  font-size: 14px;
+  line-height: 1.5;
+}

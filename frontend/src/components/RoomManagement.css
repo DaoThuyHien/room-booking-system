@@ -1,0 +1,87 @@
+.room-management-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line, #dbe3eb);
+}
+
+.room-management-nav a {
+  padding: 0.65rem 0.2rem;
+  color: var(--muted, #52657b);
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+
+.room-management-nav a[aria-current="page"] {
+  color: var(--primary, #1458a3);
+  border-bottom-color: currentColor;
+}
+
+.day-field-input {
+  position: relative;
+  min-width: 0;
+}
+
+.p2-panel .day-field-input { margin-top: 5px; }
+
+.main-content .day-field-input > input[type="text"] {
+  display: block;
+  margin: 0;
+  padding-inline-end: 44px;
+}
+
+.day-field-input > .day-field-calendar,
+.main-content .day-field-input > .day-field-native {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 44px;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.day-field-calendar {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--portal-ink, #24334c);
+  cursor: pointer;
+}
+
+.day-field-input > .day-field-native {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.day-field-input > .day-field-native-fallback { pointer-events: auto; }
+
+.day-field-native-fallback::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+}
+
+.day-field-input:has(.day-field-native-fallback:focus-visible) > .day-field-calendar {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.day-field small { color: var(--muted, #52657b); }
+
+.request-handovers { display: grid; gap: 1rem; min-width: 0; }
+
+.room-schedule-table { margin-top: 1rem; }
+.room-schedule-table small { display: block; margin-top: 0.2rem; }
+
+.quick-demo-mark {
+  font-weight: 600;
+  color: var(--muted, #52657b);
+  line-height: 1.2;
+}

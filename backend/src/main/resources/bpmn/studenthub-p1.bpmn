@@ -1,0 +1,350 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="DefinitionsStudentHubP1" targetNamespace="https://uet.example.edu.vn/studenthub/demo/p1" exporter="StudentHub P1 Demo" exporterVersion="1.0">
+  <bpmn:message id="StartMessage" name="P1_START" />
+  <bpmn:message id="ConfirmMessage" name="P1_CONFIRM">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=requestKey" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="ReviewMessage" name="P1_REVIEW">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=requestKey" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="CancelMessage" name="P1_CANCEL">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=requestKey" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:process id="studenthub-room-booking-p1" name="P1 – Đăng ký, xác nhận và xét duyệt mượn phòng" isExecutable="true">
+    <bpmn:documentation>Chỉ P1. Người xác nhận phải đăng nhập và sử dụng liên kết một lần. PostgreSQL lưu quyết định, Camunda điều phối message, gateway, service task, timer; không có P2–P4.</bpmn:documentation>
+    <bpmn:startEvent id="Start" name="Đơn hợp lệ">
+      <bpmn:outgoing>StartToInitialize</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="StartMessage" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Initialize" name="Phát hành liên kết xác nhận 8 giờ">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="p1-initialize" retries="5" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>StartToInitialize</bpmn:incoming>
+      <bpmn:outgoing>InitializeToWait</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="WaitConfirmation" name="Chờ phản hồi cấp 1">
+      <bpmn:incoming>InitializeToWait</bpmn:incoming>
+      <bpmn:incoming>RetryConfirmation</bpmn:incoming>
+      <bpmn:outgoing>WaitToConfirmation</bpmn:outgoing>
+      <bpmn:outgoing>WaitToTimer</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="ConfirmationReceived" name="Nhận quyết định đã xác thực">
+      <bpmn:incoming>WaitToConfirmation</bpmn:incoming>
+      <bpmn:outgoing>ConfirmationToDecision</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="ConfirmMessage" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="ConfirmationTimer" name="Chờ mốc nhắc hoặc hết hạn xác nhận">
+      <bpmn:incoming>WaitToTimer</bpmn:incoming>
+      <bpmn:outgoing>TimerToTimeout</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">=confirmationDeadline</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="ConfirmationTimeout" name="Nhắc 1 / 2; quá hạn sau 24 giờ">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="p1-confirmation-timeout" retries="5" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>TimerToTimeout</bpmn:incoming>
+      <bpmn:outgoing>TimeoutToGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="TimeoutResult" name="Có quyết định / quá hạn?" default="RetryConfirmation">
+      <bpmn:incoming>TimeoutToGateway</bpmn:incoming>
+      <bpmn:outgoing>DecisionWonRace</bpmn:outgoing>
+      <bpmn:outgoing>ConfirmationExpired</bpmn:outgoing>
+      <bpmn:outgoing>RetryConfirmation</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="ConfirmationDecision" name="Cấp 1 xác nhận?">
+      <bpmn:incoming>ConfirmationToDecision</bpmn:incoming>
+      <bpmn:incoming>DecisionWonRace</bpmn:incoming>
+      <bpmn:outgoing>ConfirmYes</bpmn:outgoing>
+      <bpmn:outgoing>ConfirmNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="MarkReview" name="Chuyển hàng đợi PĐT">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="p1-mark-review" retries="5" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>ConfirmYes</bpmn:incoming>
+      <bpmn:outgoing>ReviewQueue</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="WaitReview" name="Chờ quyết định PĐT đã xác thực">
+      <bpmn:incoming>ReviewQueue</bpmn:incoming><bpmn:outgoing>ReviewDirect</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="ReviewMessage"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="ReviewDirect" sourceRef="WaitReview" targetRef="ReviewDecision"/>
+    <bpmn:exclusiveGateway id="ReviewDecision" name="PĐT phê duyệt?"><bpmn:incoming>ReviewDirect</bpmn:incoming>
+      <bpmn:outgoing>ReviewYes</bpmn:outgoing>
+      <bpmn:outgoing>ReviewNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Finalize" name="Khóa phòng; kiểm tra lại; ghi lịch an toàn">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="p1-finalize" retries="5" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>ReviewYes</bpmn:incoming>
+      <bpmn:outgoing>FinalizeToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndApproved" name="Đã chốt lịch / báo xung đột">
+      <bpmn:incoming>FinalizeToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="EndConfirmationRejected" name="Ghi từ chối cấp 1 và thông báo">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="p1-end" retries="5" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="outcome" value="CONFIRM_REJECTED" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>ConfirmNo</bpmn:incoming>
+      <bpmn:outgoing>Denied1ToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndRejected1" name="Bị từ chối cấp 1">
+      <bpmn:incoming>Denied1ToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="EndExpired" name="Thông báo quá hạn xác nhận">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="p1-end" retries="5" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="outcome" value="EXPIRED" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>ConfirmationExpired</bpmn:incoming>
+      <bpmn:outgoing>ExpiredToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Expired" name="Quá hạn xác nhận">
+      <bpmn:incoming>ExpiredToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="EndReviewRejected" name="Ghi từ chối PĐT và thông báo">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="p1-end" retries="5" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="outcome" value="REVIEW_REJECTED" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>ReviewNo</bpmn:incoming>
+      <bpmn:outgoing>Denied2ToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndRejected2" name="Bị từ chối tại PĐT">
+      <bpmn:incoming>Denied2ToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="StartToInitialize" sourceRef="Start" targetRef="Initialize" />
+    <bpmn:sequenceFlow id="InitializeToWait" sourceRef="Initialize" targetRef="WaitConfirmation" />
+    <bpmn:sequenceFlow id="WaitToConfirmation" sourceRef="WaitConfirmation" targetRef="ConfirmationReceived" />
+    <bpmn:sequenceFlow id="WaitToTimer" sourceRef="WaitConfirmation" targetRef="ConfirmationTimer" />
+    <bpmn:sequenceFlow id="ConfirmationToDecision" sourceRef="ConfirmationReceived" targetRef="ConfirmationDecision" />
+    <bpmn:sequenceFlow id="TimerToTimeout" sourceRef="ConfirmationTimer" targetRef="ConfirmationTimeout" />
+    <bpmn:sequenceFlow id="TimeoutToGateway" sourceRef="ConfirmationTimeout" targetRef="TimeoutResult" />
+    <bpmn:sequenceFlow id="DecisionWonRace" sourceRef="TimeoutResult" targetRef="ConfirmationDecision">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=confirmationReceived = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="ConfirmationExpired" sourceRef="TimeoutResult" targetRef="EndExpired">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=confirmationExpired = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="RetryConfirmation" sourceRef="TimeoutResult" targetRef="WaitConfirmation" />
+    <bpmn:sequenceFlow id="ConfirmYes" sourceRef="ConfirmationDecision" targetRef="MarkReview">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=confirmationApproved = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="ConfirmNo" sourceRef="ConfirmationDecision" targetRef="EndConfirmationRejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=confirmationApproved = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="ReviewQueue" sourceRef="MarkReview" targetRef="WaitReview" />
+    <bpmn:sequenceFlow id="ReviewYes" sourceRef="ReviewDecision" targetRef="Finalize"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reviewApproved = true</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="ReviewNo" sourceRef="ReviewDecision" targetRef="EndReviewRejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reviewApproved = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="FinalizeToEnd" sourceRef="Finalize" targetRef="EndApproved" />
+    <bpmn:sequenceFlow id="Denied1ToEnd" sourceRef="EndConfirmationRejected" targetRef="EndRejected1" />
+    <bpmn:sequenceFlow id="ExpiredToEnd" sourceRef="EndExpired" targetRef="Expired" />
+    <bpmn:sequenceFlow id="Denied2ToEnd" sourceRef="EndReviewRejected" targetRef="EndRejected2" />
+    <bpmn:subProcess id="Cancellation" name="Sinh viên hủy trước bàn giao" triggeredByEvent="true">
+      <bpmn:startEvent id="CancellationReceived" name="Nhận lệnh hủy" isInterrupting="true">
+        <bpmn:outgoing>CancelToEndTask</bpmn:outgoing>
+        <bpmn:messageEventDefinition messageRef="CancelMessage" />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="ApplyCancellation" name="Kết thúc tiến trình P1 đã hủy">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="p1-end" retries="5" />
+          <zeebe:taskHeaders>
+            <zeebe:header key="outcome" value="CANCELLED" />
+          </zeebe:taskHeaders>
+        </bpmn:extensionElements>
+        <bpmn:incoming>CancelToEndTask</bpmn:incoming>
+        <bpmn:outgoing>CancellationToEnd</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Cancelled" name="Đã hủy">
+        <bpmn:incoming>CancellationToEnd</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="CancelToEndTask" sourceRef="CancellationReceived" targetRef="ApplyCancellation" />
+      <bpmn:sequenceFlow id="CancellationToEnd" sourceRef="ApplyCancellation" targetRef="Cancelled" />
+    </bpmn:subProcess>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="DiagramP1">
+    <bpmndi:BPMNPlane id="PlaneP1" bpmnElement="studenthub-room-booking-p1">
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
+        <dc:Bounds x="70" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Initialize" bpmnElement="Initialize">
+        <dc:Bounds x="150" y="220" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WaitConfirmation" bpmnElement="WaitConfirmation">
+        <dc:Bounds x="355" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ConfirmationReceived" bpmnElement="ConfirmationReceived">
+        <dc:Bounds x="485" y="180" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ConfirmationTimer" bpmnElement="ConfirmationTimer">
+        <dc:Bounds x="485" y="340" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ConfirmationTimeout" bpmnElement="ConfirmationTimeout">
+        <dc:Bounds x="580" y="318" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_TimeoutResult" bpmnElement="TimeoutResult">
+        <dc:Bounds x="790" y="333" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ConfirmationDecision" bpmnElement="ConfirmationDecision">
+        <dc:Bounds x="870" y="173" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_MarkReview" bpmnElement="MarkReview">
+        <dc:Bounds x="980" y="150" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WaitReview" bpmnElement="WaitReview">
+        <dc:Bounds x="1190" y="165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ReviewDecision" bpmnElement="ReviewDecision">
+        <dc:Bounds x="1710" y="103" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Finalize" bpmnElement="Finalize">
+        <dc:Bounds x="1820" y="80" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndApproved" bpmnElement="EndApproved">
+        <dc:Bounds x="2035" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndConfirmationRejected" bpmnElement="EndConfirmationRejected">
+        <dc:Bounds x="800" y="490" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndRejected1" bpmnElement="EndRejected1">
+        <dc:Bounds x="1000" y="512" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndExpired" bpmnElement="EndExpired">
+        <dc:Bounds x="800" y="640" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Expired" bpmnElement="Expired">
+        <dc:Bounds x="1000" y="662" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndReviewRejected" bpmnElement="EndReviewRejected">
+        <dc:Bounds x="1670" y="490" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndRejected2" bpmnElement="EndRejected2">
+        <dc:Bounds x="1870" y="512" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_CancellationReceived" bpmnElement="CancellationReceived">
+        <dc:Bounds x="1260" y="625" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ApplyCancellation" bpmnElement="ApplyCancellation">
+        <dc:Bounds x="1340" y="603" width="155" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Cancelled" bpmnElement="Cancelled">
+        <dc:Bounds x="1545" y="625" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Cancellation" bpmnElement="Cancellation" isExpanded="true">
+        <dc:Bounds x="1220" y="560" width="420" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_StartToInitialize" bpmnElement="StartToInitialize">
+        <di:waypoint x="106" y="260.0" />
+        <di:waypoint x="150" y="260.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_InitializeToWait" bpmnElement="InitializeToWait">
+        <di:waypoint x="305" y="260.0" />
+        <di:waypoint x="355" y="260.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_WaitToConfirmation" bpmnElement="WaitToConfirmation">
+        <di:waypoint x="405" y="260.0" />
+        <di:waypoint x="485" y="198.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_WaitToTimer" bpmnElement="WaitToTimer">
+        <di:waypoint x="380.0" y="285" />
+        <di:waypoint x="380.0" y="358.0" />
+        <di:waypoint x="485" y="358.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ConfirmationToDecision" bpmnElement="ConfirmationToDecision">
+        <di:waypoint x="521" y="198.0" />
+        <di:waypoint x="870" y="198.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_TimerToTimeout" bpmnElement="TimerToTimeout">
+        <di:waypoint x="521" y="358.0" />
+        <di:waypoint x="580" y="358.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_TimeoutToGateway" bpmnElement="TimeoutToGateway">
+        <di:waypoint x="735" y="358.0" />
+        <di:waypoint x="790" y="358.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_DecisionWonRace" bpmnElement="DecisionWonRace">
+        <di:waypoint x="815.0" y="383" />
+        <di:waypoint x="815.0" y="198.0" />
+        <di:waypoint x="870" y="198.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ConfirmationExpired" bpmnElement="ConfirmationExpired">
+        <di:waypoint x="815.0" y="383" />
+        <di:waypoint x="815.0" y="680.0" />
+        <di:waypoint x="800" y="680.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_RetryConfirmation" bpmnElement="RetryConfirmation">
+        <di:waypoint x="815" y="358" />
+        <di:waypoint x="815" y="435" />
+        <di:waypoint x="380" y="435" />
+        <di:waypoint x="380" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ConfirmYes" bpmnElement="ConfirmYes">
+        <di:waypoint x="920" y="198.0" />
+        <di:waypoint x="980" y="190.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ConfirmNo" bpmnElement="ConfirmNo">
+        <di:waypoint x="895.0" y="223" />
+        <di:waypoint x="895.0" y="530.0" />
+        <di:waypoint x="800" y="530.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ReviewQueue" bpmnElement="ReviewQueue">
+        <di:waypoint x="1135" y="190.0" />
+        <di:waypoint x="1190" y="190.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ReviewYes" bpmnElement="ReviewYes">
+        <di:waypoint x="1760" y="128.0" />
+        <di:waypoint x="1820" y="120.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ReviewNo" bpmnElement="ReviewNo">
+        <di:waypoint x="1735.0" y="153" />
+        <di:waypoint x="1735.0" y="530.0" />
+        <di:waypoint x="1670" y="530.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_FinalizeToEnd" bpmnElement="FinalizeToEnd">
+        <di:waypoint x="1975" y="120.0" />
+        <di:waypoint x="2035" y="120.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Denied1ToEnd" bpmnElement="Denied1ToEnd">
+        <di:waypoint x="955" y="530.0" />
+        <di:waypoint x="1000" y="530.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ExpiredToEnd" bpmnElement="ExpiredToEnd">
+        <di:waypoint x="955" y="680.0" />
+        <di:waypoint x="1000" y="680.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Denied2ToEnd" bpmnElement="Denied2ToEnd">
+        <di:waypoint x="1825" y="530.0" />
+        <di:waypoint x="1870" y="530.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_CancelToEndTask" bpmnElement="CancelToEndTask">
+        <di:waypoint x="1296" y="643.0" />
+        <di:waypoint x="1340" y="643.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_CancellationToEnd" bpmnElement="CancellationToEnd">
+        <di:waypoint x="1495" y="643.0" />
+        <di:waypoint x="1545" y="643.0" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ReviewDirect" bpmnElement="ReviewDirect"><di:waypoint x="1240" y="190"/><di:waypoint x="1710" y="128"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

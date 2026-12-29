@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="HandoverDefinitions" targetNamespace="https://uet.example.edu.vn/demo">
+  <bpmn:message id="StartMessage" name="P2_START"/>
+  <bpmn:message id="ResolvedMessage" name="P2_RESOLVED">
+    <bpmn:extensionElements><zeebe:subscription correlationKey="=handoverKey"/></bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:process id="studenthub-room-handover" name="P2 · Bàn giao phòng và thiết bị" isExecutable="true">
+    <bpmn:startEvent id="Approved"><bpmn:messageEventDefinition messageRef="StartMessage"/></bpmn:startEvent>
+    <bpmn:serviceTask id="Bind" name="Liên kết phiên đã duyệt">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p2.bind" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="Opens" name="Chờ cửa sổ nhận phòng">
+      <bpmn:timerEventDefinition><bpmn:timeDate>=handoverOpenAt</bpmn:timeDate></bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="NotifyOpen" name="Thông báo giờ bàn giao">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p2.notify-handover-schedule" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- Staff inspection, repair, and replacement remain in the website while this timer stays active. -->
+    <bpmn:eventBasedGateway id="AwaitStaff" name="Chờ kết quả nghiệp vụ hoặc hết hạn">
+      <bpmn:incoming>f04</bpmn:incoming>
+      <bpmn:outgoing>f05</bpmn:outgoing>
+      <bpmn:outgoing>f06</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Resolved"><bpmn:messageEventDefinition messageRef="ResolvedMessage"/></bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Deadline" name="Qua mốc nhận phòng +30 phút">
+      <bpmn:timerEventDefinition><bpmn:timeDate>=handoverDeadlineAt</bpmn:timeDate></bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="Record" name="Đối soát kết quả bàn giao đã commit">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p2.record-handover" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Overdue" name="Xử lý quá hạn và thông báo">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p2.cancel-overdue-handover" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Successful" default="FailedFlow"/>
+    <bpmn:intermediateCatchEvent id="WaitUse" name="Chờ giờ bắt đầu sử dụng">
+      <bpmn:timerEventDefinition><bpmn:timeDate>=sessionStartAt</bpmn:timeDate></bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="BeginUse" name="Chuyển sang đang sử dụng">
+      <bpmn:extensionElements><zeebe:taskDefinition type="p2.begin-use" retries="5"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="ReadyForP3" name="Đủ điều kiện chuyển sang P3"/>
+    <bpmn:endEvent id="Failed" name="Kết thúc P2 thất bại"/>
+    <bpmn:sequenceFlow id="f01" sourceRef="Approved" targetRef="Bind"/>
+    <bpmn:sequenceFlow id="f02" sourceRef="Bind" targetRef="Opens"/>
+    <bpmn:sequenceFlow id="f03" sourceRef="Opens" targetRef="NotifyOpen"/>
+    <bpmn:sequenceFlow id="f04" sourceRef="NotifyOpen" targetRef="AwaitStaff"/>
+    <bpmn:sequenceFlow id="f05" sourceRef="AwaitStaff" targetRef="Resolved"/>
+    <bpmn:sequenceFlow id="f06" sourceRef="AwaitStaff" targetRef="Deadline"/>
+    <bpmn:sequenceFlow id="f07" sourceRef="Resolved" targetRef="Record"/>
+    <bpmn:sequenceFlow id="f08" sourceRef="Deadline" targetRef="Overdue"/>
+    <bpmn:sequenceFlow id="f09" sourceRef="Record" targetRef="Successful"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="Overdue" targetRef="Successful"/>
+    <bpmn:sequenceFlow id="SuccessFlow" sourceRef="Successful" targetRef="WaitUse">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=handoverSuccessful = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="FailedFlow" sourceRef="Successful" targetRef="Failed"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="WaitUse" targetRef="BeginUse"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="BeginUse" targetRef="ReadyForP3"/>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,502 @@
+/* Keep the portal controls visible as the dashboard's two columns scroll. */
+.main-shell:has(.academic-grid) > .topbar {
+  position: sticky;
+  top: 0;
+}
+.academic-grid {
+  --ink: #63758f;
+  --accent: #4558f8;
+  --paper: #fcfdfe;
+  display: grid;
+  grid-template-columns: minmax(0, 3.16fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 27px;
+  margin-top: 62px;
+  color: var(--ink);
+  font-size: 16px;
+}
+.academic-column {
+  display: grid;
+  gap: 27px;
+  min-width: 0;
+  align-content: start;
+}
+.academic-panel {
+  min-width: 0;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow:
+    0 8px 16px -6px #1b2d4233,
+    0 2px 4px #1b2d420a;
+}
+.academic-panel > header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 28px;
+  min-height: 82px;
+  border-bottom: 1px solid #73829a;
+}
+.academic-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink);
+  font-weight: 650;
+  margin: 0;
+}
+.academic-panel h2 svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+.academic-panel button {
+  font-family: inherit;
+}
+.academic-panel button:hover {
+  filter: brightness(0.94);
+}
+.schedule-panel > header {
+  min-height: 123px;
+  flex-wrap: wrap;
+  gap: 20px 36px;
+}
+.schedule-panel h2,
+.news-panel h2 {
+  font-size: 23px;
+}
+.schedule-panel input[type="date"] {
+  width: 195px;
+  min-height: 50px;
+  color: var(--ink);
+  border: 1px solid #75849b;
+  background: white;
+  border-radius: 8px;
+  padding: 10px 15px;
+  font: inherit;
+}
+.student-info {
+  background: #eff6ff;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #2563eb;
+  padding: 10px 18px;
+  margin-left: auto;
+  font-weight: 600;
+}
+.student-info svg {
+  width: 17px;
+}
+.student-info small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.lesson-list,
+.today-panel > div {
+  padding: 27px 28px;
+}
+.lesson-card {
+  display: flex;
+  gap: 18px;
+  border: 1px solid #78899e;
+  border-radius: 13px;
+  background: white;
+  padding: 23px;
+  min-height: 169px;
+  box-shadow: 0 2px 4px #24344c0a;
+}
+.lesson-card + .lesson-card {
+  margin-top: 12px;
+}
+.lesson-icon,
+.action-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: #eef1ff;
+  color: var(--accent);
+  border-radius: 8px;
+}
+.lesson-icon svg {
+  width: 22px;
+}
+.lesson-title,
+.lesson-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+.lesson-title {
+  gap: 24px;
+  margin-bottom: 17px;
+}
+.lesson-title strong {
+  font-size: 20px;
+}
+.lesson-title button,
+.grade-estimate {
+  border-radius: 8px;
+  padding: 6px 14px;
+  background: #eff2ff;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 16px;
+}
+.lesson-meta {
+  margin-top: 9px;
+}
+.row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.row-meta svg,
+.today-panel article svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.lesson-status {
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 18px;
+  padding: 7px 14px;
+  background: #eef2ff;
+}
+.lesson-status.finished {
+  background: #dcfce7;
+}
+.lesson-end {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.lesson-end svg {
+  width: 18px;
+}
+.lesson-end svg:nth-child(2) {
+  color: #16b968;
+}
+.news-panel > header {
+  min-height: 88px;
+  justify-content: space-between;
+}
+.news-panel header button,
+.grade-estimate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 16px;
+  white-space: nowrap;
+}
+.news-panel header button {
+  background: none;
+}
+.news-panel header button svg,
+.grade-estimate svg {
+  width: 15px;
+  height: 15px;
+}
+.news-list {
+  padding: 16px 28px 21px;
+}
+.academic-news {
+  display: flex;
+  align-items: flex-start;
+  text-align: left;
+  gap: 18px;
+  width: 100%;
+  min-height: 146px;
+  padding: 28px 19px;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 12px;
+}
+.academic-news:hover {
+  background: #f2f6fc;
+}
+.news-logo {
+  position: relative;
+  flex: none;
+  width: 90px;
+  height: 90px;
+}
+.news-logo img {
+  width: 100%;
+  border-radius: 50%;
+}
+.news-logo small {
+  position: absolute;
+  right: -9px;
+  top: -8px;
+  border-radius: 20px;
+  padding: 6px 10px;
+  line-height: 16px;
+  color: white;
+  background: linear-gradient(105deg, #4280fc, #04b8cc);
+  font-size: 14px;
+  font-weight: 650;
+}
+.academic-news strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.5;
+  font-size: 18px;
+}
+.academic-news .row-meta {
+  margin-top: 10px;
+  font-size: 16px;
+}
+.academic-news > svg {
+  width: 20px;
+  flex: none;
+  margin-left: auto;
+}
+.grade-panel header {
+  justify-content: space-between;
+  min-height: 118px;
+  gap: 8px;
+}
+.grade-panel h2 {
+  font-size: 20px;
+}
+.grade-panel h2 svg {
+  width: 16px;
+}
+.grade-plot {
+  padding: 20px 24px 25px;
+  text-align: center;
+}
+.grade-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.grade-plot text {
+  fill: #667387;
+  font:
+    14px Roboto,
+    Arial,
+    sans-serif;
+}
+.grade-point {
+  cursor: pointer;
+}
+.grade-point:focus-visible {
+  outline: 2px solid #526cff;
+}
+.grade-plot p {
+  margin: 0 auto;
+  min-height: 40px;
+  line-height: 1.35;
+  font-size: 14px;
+}
+.quick-panel > div {
+  display: grid;
+  gap: 14px;
+  padding: 27px 28px;
+}
+.quick-panel button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 79px;
+  text-align: left;
+  border-radius: 12px;
+  background: white;
+  padding: 14px 15px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  box-shadow: 0 3px 6px #10203421;
+}
+.action-icon {
+  width: 49px;
+  height: 49px;
+}
+.action-icon svg {
+  width: 21px;
+}
+.action-icon.blue {
+  background: #dbeafe;
+  color: #2563eb;
+}
+.action-icon.green {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.action-icon.purple {
+  background: #f3e8ff;
+  color: #9333ea;
+}
+.action-icon.orange {
+  background: #ffedd5;
+  color: #ea580c;
+}
+.today-panel article {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #fcf2f8;
+  padding: 17px;
+  border-left: 4px solid #f472b6;
+  border-radius: 13px;
+  font-size: 14px;
+}
+.today-panel article + article {
+  margin-top: 10px;
+}
+.today-panel strong,
+.today-panel article p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.today-panel article span {
+  color: var(--accent);
+  background: #eef2ff;
+  border-radius: 18px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.today-panel article p {
+  width: 100%;
+}
+.academic-dialog {
+  padding: 24px;
+  line-height: 1.6;
+  color: #455671;
+}
+.academic-dialog ul {
+  padding-left: 18px;
+}
+.academic-dialog li + li,
+.academic-dialog small + p {
+  margin-top: 10px;
+}
+.academic-dialog button {
+  color: #344ab8;
+  background: none;
+  text-align: left;
+}
+.academic-dialog dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #edf1f6;
+}
+@media (min-width: 1051px) and (max-width: 1580px) {
+  .academic-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(265px, 25%);
+    gap: 20px;
+  }
+  .academic-panel > header {
+    padding-inline: 20px;
+    gap: 10px;
+  }
+  .student-info {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .schedule-panel input[type="date"] {
+    width: 157px;
+  }
+}
+@media (max-width: 1050px) {
+  .academic-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 28px;
+  }
+  .grade-plot svg {
+    max-width: 350px;
+    margin: auto;
+  }
+}
+@media (max-width: 600px) {
+  .academic-panel > header,
+  .news-list,
+  .lesson-list,
+  .today-panel > div,
+  .quick-panel > div {
+    padding: 16px;
+  }
+  .schedule-panel > header {
+    gap: 12px;
+  }
+  .schedule-panel input[type="date"] {
+    width: 155px;
+  }
+  .student-info {
+    margin-left: 0;
+    width: 100%;
+  }
+  .lesson-card {
+    padding: 14px;
+    gap: 10px;
+  }
+  .lesson-end {
+    display: none;
+  }
+  .lesson-title {
+    gap: 7px;
+  }
+  .lesson-meta {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .academic-news {
+    padding: 18px 0;
+    min-height: 110px;
+    gap: 12px;
+  }
+  .news-logo {
+    width: 53px;
+    height: 53px;
+  }
+  .news-logo small {
+    font-size: 10px;
+    padding: 2px 5px;
+    right: -3px;
+  }
+  .news-panel h2,
+  .schedule-panel h2 {
+    font-size: 19px;
+  }
+  .academic-news strong {
+    font-size: 16px;
+  }
+  .academic-news > svg {
+    width: 15px;
+  }
+}
+
+@media (min-width: 1581px) {
+  .schedule-panel > header {
+    align-items: flex-start;
+    padding-block: 28px;
+  }
+  .schedule-panel h2 {
+    min-height: 50px;
+  }
+  .student-info {
+    width: 339px;
+    align-self: center;
+  }
+  .lesson-list {
+    padding-bottom: 28px;
+  }
+}
