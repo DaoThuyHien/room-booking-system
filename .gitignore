@@ -1,0 +1,47 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.log
+
+# Build outputs
+node_modules/
+dist/
+target/
+coverage/
+test-results/
+playwright-report/
+__pycache__/
+*.py[cod]
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local scratch and runtime state
+work/
+.data/
+
+# Locally supplied academic inputs and database backups
+studenthub_rooms*.csv
+TKB*.xlsx
+*.dump
+
+# Private academic directory exports (including copies outside .data)
+studenthub_academic_data_v2/
+students_final.csv
+teachers_final.csv
+class_advisors_2026_2027.csv
+faculties.csv
+majors.csv
+classes.csv
+data_validation_report.csv
+source_coverage.csv
+source_manifest.csv
+summary_by_cohort.csv
+summary_by_major.csv
+*.zip
+students_final_v5.csv
+clubs.csv
